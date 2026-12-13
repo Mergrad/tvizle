@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tvizle — Canlı TV İzle</title>
+<meta name="description" content="Tvizle: 95 doğrulanmış Türkiye kanalı canlı yayın, program rehberi ve oynatıcı kontrolleri. Telefona kur, uygulama gibi izle.">
+<meta name="theme-color" content="#070707">
+<link rel="canonical" href="https://mergrad.github.io/tvizle/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tvizle">
+<meta property="og:title" content="Tvizle — Canlı TV">
+<meta property="og:description" content="95 doğrulanmış Türkiye kanalı, canlı program rehberi. Telefona kur, uygulama gibi izle.">
+<meta property="og:url" content="https://mergrad.github.io/tvizle/">
+<meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="style.css?v=113">
+<script src="vendor/hls.min.js" defer></script>
+</head>
+<body>
+
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 13h3M13 13h3M8 17h3M13 17h3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h2v16H6zM20 5.5v13a1 1 0 0 1-1.55.83L9 13.7v5.3H7V5h2v5.3l9.45-5.63A1 1 0 0 1 20 5.5z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24" fill="currentColor"><path d="M16 4h2v16h-2zM4 5.5v13a1 1 0 0 0 1.55.83L15 13.7v5.3h2V5h-2v5.3L5.55 4.67A1 1 0 0 0 4 5.5z"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></symbol>
+  <symbol id="i-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-exit-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3a2 2 0 0 0 2-2V3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M21 16h-3a2 2 0 0 0-2 2v3"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+<div class="app">
+  <!-- SOL RAY (masaüstü) -->
+  <aside class="rail" aria-label="Ana menü">
+    <a class="rail-logo" href="#" id="brandHome" title="Tvizle">
+      <span class="logo-tv">TV</span><span class="logo-izle">İZLE</span>
+    </a>
+    <nav class="rail-nav">
+      <button class="rail-btn active" data-nav="all" title="Canlı TV"><span class="rail-ic"><svg class="ic"><use href="#i-tv"/></svg></span><small>Tümü</small></button>
+      <button class="rail-btn" data-nav="fav" title="Favoriler"><span class="rail-ic"><svg class="ic"><use href="#i-star"/></svg></span><small>Favori</small></button>
+      <button class="rail-btn" data-nav="recent" title="Son İzlenen"><span class="rail-ic"><svg class="ic"><use href="#i-clock"/></svg></span><small>Geçmiş</small></button>
+      <button class="rail-btn" data-nav="guide" title="Yayın akışı"><span class="rail-ic"><svg class="ic"><use href="#i-guide"/></svg></span><small>Rehber</small></button>
+    </nav>
+    <div class="rail-bottom">
+      <button class="rail-btn" data-nav="settings" title="Ayarlar"><span class="rail-ic"><svg class="ic"><use href="#i-settings"/></svg></span><small>Ayarlar</small></button>
+      <button class="rail-btn" id="btnInstallRail" title="Uygulamayı kur"><span class="rail-ic"><svg class="ic"><use href="#i-download"/></svg></span><small>Kur</small></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- ÜST BAR -->
+    <header class="topbar">
+      <a class="mobile-logo" href="#" id="brandHomeMobile"><span class="logo-tv">TV</span><span class="logo-izle">İZLE</span></a>
+      <label class="search">
+        <span class="search-ic"><svg class="ic"><use href="#i-search"/></svg></span>
+        <input id="searchInput" type="search" placeholder="Kanal ara" autocomplete="off" enterkeyhint="search" aria-label="Kanal ara">
+        <button id="clearSearch" class="search-clear hidden" aria-label="Temizle">✕</button>
+      </label>
+      <div class="top-actions">
+        <button id="btnInstall" class="install-btn hidden"><svg class="ic"><use href="#i-download"/></svg><span>Kur</span></button>
+        <button id="btnTopFav" class="icon-btn" title="Favoriler"><svg class="ic"><use href="#i-star"/></svg></button>
+        <button id="btnSettings" class="icon-btn" title="Ayarlar"><svg class="ic"><use href="#i-settings"/></svg></button>
+      </div>
+    </header>
+
+    <!-- PLAYER -->
+    <section class="player" id="player" aria-label="Canlı yayın oynatıcı">
+      <video id="video" playsinline preload="none" poster=""></video>
+
+      <!-- POSTER (kanal seçilmeden) -->
+      <div class="poster" id="poster">
+        <div class="poster-glow"></div>
+        <div class="poster-inner">
+          <div class="poster-logo" id="posterLogo"><span class="logo-tv">TV</span><span class="logo-izle">İZLE</span></div>
+          <div class="poster-title" id="posterTitle">Canlı TV</div>
+          <div class="poster-sub" id="posterSub">İzlemek istediğin kanalı seç</div>
+          <button class="poster-play" id="posterPlay" aria-label="Oynat"><span>▶</span></button>
+          <div class="poster-hint" id="posterHint">Kanal listesi yükleniyor…</div>
+        </div>
+      </div>
+
+      <!-- YÜKLEME -->
+      <div class="buffering hidden" id="buffering"><span class="spinner"></span></div>
+
+      <!-- HATA -->
+      <div class="p-error hidden" id="pError">
+        <div class="p-error-card">
+          <div class="p-error-icon">📡</div>
+          <h3 id="pErrorTitle">Yayın açılamadı</h3>
+          <p id="pErrorMessage">Kanal şu an yayında olmayabilir veya bölgenizde kısıtlı olabilir.</p>
+          <div class="p-error-actions">
+            <button class="btn btn-primary" id="btnRetry"><svg class="ic"><use href="#i-retry"/></svg> Tekrar dene</button>
+            <button class="btn btn-outline" id="btnErrorNext"><svg class="ic"><use href="#i-next"/></svg> Sonraki kanal</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KONTROL KATMANI -->
+      <div class="p-overlay" id="pOverlay">
+        <div class="p-top">
+          <button class="ov-btn" id="btnClosePlayer" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
+          <img id="ovLogo" class="ov-logo hidden" alt="">
+          <div class="ov-title-wrap">
+            <div class="ov-name" id="ovName">Kanal</div>
+            <div class="ov-sub"><span class="live-dot"></span> CANLI <span id="ovGroup" class="ov-group"></span></div>
+            <div class="ov-program" id="ovProgram"></div>
+          </div>
+          <div class="ov-top-actions">
+            <button class="ov-btn" id="btnFavNow" title="Favorilere ekle" aria-label="Favori">☆</button>
+            <button class="ov-btn" id="btnPrev" title="Önceki kanal" aria-label="Önceki kanal"><svg class="ic"><use href="#i-prev"/></svg></button>
+            <button class="ov-btn" id="btnNext" title="Sonraki kanal" aria-label="Sonraki kanal"><svg class="ic"><use href="#i-next"/></svg></button>
+          </div>
+        </div>
+
+        <div class="p-center">
+          <button class="ov-play-big" id="btnPlayBig" aria-label="Oynat / Durdur"><span id="playIcon"><svg class="ic"><use href="#i-play"/></svg></span></button>
+        </div>
+
+        <div class="p-bottom">
+          <div class="p-progress"><span class="p-progress-live"></span></div>
+          <div class="p-controls">
+            <button class="ov-btn" id="btnPlay" aria-label="Oynat / Durdur"><span id="playIconSmall"><svg class="ic"><use href="#i-play"/></svg></span></button>
+            <button class="ov-btn" id="btnMute" aria-label="Sesi aç/kapat"><svg class="ic"><use href="#i-volume"/></svg></button>
+            <input id="volSlider" class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ses seviyesi">
+            <span class="live-badge"><span class="live-dot"></span>CANLI</span>
+            <div class="spacer"></div>
+            <button class="ov-btn quality-btn" id="btnQuality" aria-label="Kalite"><svg class="ic"><use href="#i-sliders"/></svg> <span id="qualityLabel">Otomatik</span></button>
+            <button class="ov-btn" id="btnPip" aria-label="Resim içinde resim"><svg class="ic"><use href="#i-pip"/></svg></button>
+            <button class="ov-btn" id="btnFullscreen" aria-label="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button>
+          </div>
+        </div>
+
+        <!-- KALİTE MENÜSÜ -->
+        <div class="quality-menu hidden" id="qualityMenu">
+          <div class="qm-head">Yayın Kalitesi</div>
+          <div class="qm-list" id="qualityList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KANAL BİLGİ / BAŞLIK -->
+    <div class="content-head">
+      <div>
+        <h1 id="sectionTitle">Canlı TV</h1>
+        <p class="muted" id="sectionSub">Kanal listesi yükleniyor…</p>
+      </div>
+      <div class="head-actions">
+        <button class="chip-toggle" id="btnGrid" title="Görünüm"><svg class="ic"><use href="#i-grid"/></svg></button>
+        <span class="count-pill" id="countText"></span>
+      </div>
+    </div>
+
+    <!-- KATEGORİLER -->
+    <nav class="chips" id="categoryBar" aria-label="Kategoriler"></nav>
+
+    <!-- KANAL LİSTESİ -->
+    <section class="ch-list" id="channelGrid" aria-live="polite"></section>
+
+    <!-- BOŞ DURUM -->
+    <div class="empty hidden" id="emptyState">
+      <div class="empty-icon">📺</div>
+      <h3>Kanal bulunamadı</h3>
+      <p>Aramanı değiştir ya da başka bir kategori seç.</p>
+      <div class="row center">
+        <button class="btn btn-primary" id="btnResetFilters">Filtreleri temizle</button>
+        <button class="btn btn-outline" id="btnRetryList"><svg class="ic"><use href="#i-retry"/></svg> Kanalları yükle</button>
+      </div>
+    </div>
+    <div class="loading" id="loadingState"><span class="spinner"></span><p>Kanallar yükleniyor…</p></div>
+
+    <section class="install-banner hidden" id="iosBanner">
+      <h3>📱 iPhone / iPad’e kur</h3>
+      <p>Safari’de <b>Paylaş</b> ⤴︎ → <b>Ana Ekrana Ekle</b>. Tvizle tam ekran uygulama gibi açılır.</p>
+    </section>
+
+    <footer class="footer">
+      <div class="foot-brand"><span class="logo-tv">TV</span><span class="logo-izle">İZLE</span></div>
+      <p>Kanallar halka açık yayın listelerinden (iptv-org) alınır ve üçüncü taraflara aittir. Yayınlar zamanla değişebilir. Yayın haklarına uymak kullanıcının sorumluluğundadır.</p>
+      <p class="muted">Favoriler ve geçmiş bu cihazda saklanır.</p>
+    </footer>
+  </div>
+</div>
+
+<!-- ALT MENÜ (mobil) -->
+<nav class="bottom-nav" aria-label="Alt menü">
+  <button data-nav="all" class="active"><span><svg class="ic"><use href="#i-tv"/></svg></span>Tümü</button>
+  <button data-nav="fav"><span><svg class="ic"><use href="#i-star"/></svg></span>Favori</button>
+  <button data-nav="guide"><span><svg class="ic"><use href="#i-guide"/></svg></span>Rehber</button>
+  <button data-nav="recent"><span><svg class="ic"><use href="#i-clock"/></svg></span>Geçmiş</button>
+  <button data-nav="settings"><span><svg class="ic"><use href="#i-settings"/></svg></span>Ayarlar</button>
+</nav>
+
+<!-- AYARLAR -->
+<div id="settingsSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-head"><h3>⚙️ Ayarlar</h3><button id="closeSettings" class="icon-btn">✕</button></div>
+
+    <div class="field">
+      <label for="customM3u">Kendi M3U listeniz</label>
+      <p class="hint">Kendi listenizi verirseniz varsayılan kanallar yerine o liste kullanılır.</p>
+      <div class="row"><input id="customM3u" type="url" placeholder="https://…/liste.m3u" inputmode="url"><button id="saveCustomM3u" class="btn btn-primary">Kaydet</button></div>
+      <p id="customM3uStatus" class="hint"></p>
+    </div>
+
+    <label class="toggle-row"><span>Yedek kaynakları dene<small>Bir yayın açılmazsa aynı kanalın diğer doğrulanmış adresleri denenir.</small></span><input type="checkbox" id="optProxy" checked></label>
+    <label class="toggle-row"><span>Son izlenenleri kaydet<small>İzlediğiniz kanallar geçmişe eklenir.</small></span><input type="checkbox" id="optHistory" checked></label>
+
+    <div class="row gap">
+      <button id="refreshList" class="btn btn-outline">🔄 Listeyi yenile</button>
+      <button id="clearData" class="btn btn-danger-outline">🗑️ Verileri temizle</button>
+    </div>
+
+    <div class="field install-help">
+      <h4>Telefona nasıl kurulur?</h4>
+      <p><b>Android (Chrome):</b> “Kur” düğmesine dokunun ya da menüden “Uygulamayı yükle”yi seçin.</p>
+      <p><b>iPhone (Safari):</b> Paylaş ⤴︎ → Ana Ekrana Ekle.</p>
+      <p class="hint">Kurulum için sitenin HTTPS ile yayınlanması gerekir.</p>
+    </div>
+    <p class="hint">Tvizle v1.1.0</p>
+  </div>
+</div>
+
+<!-- KANAL BİLGİ -->
+<div id="infoSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="sheet info-sheet">
+    <div class="sheet-head"><h3>ℹ️ Yayın Bilgisi</h3><button id="closeInfo" class="icon-btn">✕</button></div>
+    <div id="infoBody">
+      <div class="info-channel" id="infoChannel">
+        <div class="info-logo" id="infoLogo">TV</div>
+        <div><div class="info-name" id="infoName">Kanal seçilmedi</div><div class="info-cat" id="infoCat">—</div></div>
+      </div>
+      <div class="info-status"><span class="live-dot"></span> <span id="infoStatus">Yayın bekleniyor</span></div>
+      <div class="info-epg" id="infoEpg">
+        <div class="ie-row"><span class="ie-label">Şimdi</span><div><b id="infoNow">—</b><small id="infoNowTime"></small></div></div>
+        <div class="ie-row"><span class="ie-label">Sırada</span><div><b id="infoNext">—</b><small id="infoNextTime"></small></div></div>
+        <button class="btn btn-outline ie-btn" id="btnOpenGuide"><svg class="ic"><use href="#i-guide"/></svg> Yayın akışını aç</button>
+      </div>
+      <p class="hint" id="infoHint">Bir kanal seçtiğinizde yayın durumu ve kategori bilgisi burada görünür.</p>
+      <div class="info-rows">
+        <div><span>Kategori</span><b id="infoCat2">—</b></div>
+        <div><span>Kaynak</span><b>iptv-org / kendi M3U listeniz</b></div>
+        <div><span>Oynatıcı</span><b id="infoEngine">HLS.js</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- YAYIN AKIŞI -->
+<div id="guideSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="sheet guide-sheet">
+    <div class="sheet-head"><h3>📺 Yayın Akışı</h3><button id="closeGuide" class="icon-btn">✕</button></div>
+    <div class="guide-top">
+      <div class="guide-ch" id="guideChannel">Kanal seçilmedi</div>
+      <div class="guide-tabs" id="guideTabs"></div>
+    </div>
+    <div id="guideList" class="guide-list"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="channels-data.js?v=113"></script>
+<script src="app.js?v=113" defer></script>
+</body>
+</html>

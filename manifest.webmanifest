@@ -1,0 +1,22 @@
+{
+  "name": "Tvizle — Canlı TV İzle",
+  "short_name": "Tvizle",
+  "description": "95 doğrulanmış Türkiye kanalı canlı yayın, program rehberi, oynatıcı kontrolleri ve favoriler. Telefona kur, uygulama gibi izle.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "lang": "tr",
+  "categories": ["entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Favoriler", "short_name": "Favoriler", "url": "./?fav=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

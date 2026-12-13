@@ -1,0 +1,35 @@
+# --- Test / teşhis araçları (depoya girmez) ---
+probe*.html
+probe*.mjs
+probe*.json
+probe*.log
+apptest*.mjs
+diag*.mjs
+t[0-9]*.mjs
+t1b.mjs
+cap.mjs
+one.mjs
+p2run.mjs
+p3run.mjs
+ver.mjs
+gh-*.mjs
+check-all.mjs
+codec*.mjs
+cors-seg.mjs
+parse-ts.mjs
+epg-test*
+epg-app-test.mjs
+harvest-*.mjs
+inspect-*.mjs
+canlitv-streams.json
+vuhuv*.json
+vuhuv.mjs
+channel-check.json
+app-play-results*.json
+
+# --- İşletim sistemi / editör ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
