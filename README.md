@@ -1,112 +1,78 @@
-# 📺 Tvizle — Canlı TV İzleme PWA Uygulaması
+# 📺📻 Tvizle v7 — Canlı TV & Radyo (PWA + tek dosya)
 
-Telefon, tablet, bilgisayar ve Smart TV tarayıcısından **kurulabilir (PWA)** canlı TV uygulaması.
-Play Store'a koymadan, bir web sitesinde yayınlayıp kullanıcıların **“Ana ekrana ekle / Uygulamayı Kur”** demesi yeterli.
+Telefon, tablet, bilgisayar ve Smart TV tarayıcısından **kurulabilir (PWA)** canlı TV + radyo uygulaması.
+Sunucu kodu yok: statik dosyaları HTTPS bir hosta koymanız yeterli.
 
-![Tvizle mobil görünüm](screenshot.png)
+## v7 yenilikleri
 
-**Canlı demo:** https://mergrad.github.io/tvizle/ · **Kaynak:** https://github.com/Mergrad/tvizle
+- ◀ **Son İzlenen / Favoriler / Silinen** artık grup çiplerinde değil, çoklu ekran satırının **en solunda** (sayaçlı düğmeler).
+- ▦ **Gruplar tek satır** kompakt şeritte (‹ › oklarıyla kayar).
+- 📐 **Stabil ekran boyutları:** Tek/2'li/4'lü/1+3 ekranları 16:9 oranını koruyup kullanılabilir alana tam sığıyor; rehber açıkken de taşmadan yeniden boyutlanıyor.
+- ⏱️ Canlı istatistik çubuğu (toplam süre, aktif kanal süresi, en çok izlenen) ve kanal başına toplam izleme süreleri.
 
-## Öne çıkanlar
+## v5 yenilikleri
 
-- ▶️ **HLS (.m3u8) oynatma:** gömülü HLS.js + Safari'de native destek (CDN bağımlılığı yok)
-- 📺 **95 doğrulanmış Türkiye kanalı:** ulusal, haber, spor, çocuk, müzik, belgesel, film ve yerel kanallar. Liste tarayıcıda tek tek test edilerek hazırlandı; yalnızca gerçekten oynayan HTTPS kaynaklar alındı.
-- 📅 **Canlı program rehberi (EPG):** kanal satırlarında “şimdi / sonraki” program, ilerleme çubuğu, oynatıcı üstünde program adı; bilgi penceresinde şimdi/sonraki; gün sekmeli (**Bugün / Yarın / +2**) tam rehber.
-- 🎛️ **Video üstü oynatıcı kontrolleri:** oynat/duraklat, ses + ses çubuğu, kalite seçimi (Otomatik/1080p/720p…), tam ekran, PiP, önceki/sonraki kanal, favori, canlı yayın göstergesi
-- 🖤 **Mağaza tarzı arayüz:** siyah zemin + kırmızı **TV İZLE** logosu, sol ikon menüsü, beyaz kanal logolu satırlar, sarı vurgu çizgileri, mobil alt menü
-- 🔎 Kanal arama, kategori filtreleri (Haber, Spor, Genel, Eğlence, Çocuk, Müzik, Belgesel, Dizi, Ekonomi, Dini, Kültür, Yaşam, Film, Yerel), liste/ızgara görünümü
-- ⭐ Favoriler + 🕘 Son İzlenenler (cihazda saklanır)
-- 🔁 **Yedek kaynak:** bir yayın açılmazsa aynı kanalın doğrulanmış alternatif HTTPS adresleri otomatik denenir (Ayarlar'dan kapatılabilir)
-- 📲 **PWA:** `manifest.webmanifest` + Service Worker (`sw.js`) — Android/iPhone'da ana ekrana kurulur, uygulama kabuğu internetsiz açılır
-- ⚙️ **Kendi M3U listenizi ekleme:** Ayarlar'dan istediğiniz .m3u/.m3u8 URL'sini yazın; o liste kullanılır. Boş bırakırsanız varsayılan liste geri gelir.
+- ◀ **Sol dikey panel kaldırıldı:** logo aramanın solunda; orta alan (arama + filtreler + sahne) uçtan uca genişliyor.
+- ▦ **Gruplar 2 satır sütunlu** şeritte (‹ › okları/tekerlekle kaydırılır).
+- ⏸ **Geçici Alan:** karttaki ⏸ düğmesi kanalı/radyoyu geçici kaldırır; “Geçici Alan” çipinde toplanır, ↩ ile tek tek veya toplu geri yüklenir. Alan **🔒 kilitlenebilir/açılabilir**.
+- 🏷️ **Grup taşıma / özel grup:** ℹ bilgi penceresindeki Grup seçimiyle kanalı istediğiniz gruba alın veya yeni grup oluşturun (cihazda saklanır).
+- 📄 **Tek dosya:** `Tvizle-tek-dosya.html` (logolu, her şey gömülü) — dosyayı açmak yeterli. Uygulama içinden de: ⚙️ Ayarlar → “📥 Tek dosya (.html) indir”; `python tools/build-single.py` ile de üretilebilir.
+- 📅 Rehber satırları sıkışık (geniş ekranda iki sütun).
 
-> ⚖️ Not: Kanallar üçüncü taraflara aittir. Yayınlar halka açık kaynaklardan/kanalların web oynatıcılarından alınır; bazıları bölge kısıtlı olabilir veya zamanla adres değiştirebilir. Yayın haklarına uymak kullanıcının sorumluluğundadır.
+## v4 düzeni
 
-## Kanal listesi hakkında
+```
+┌──────────────────────────────────┬──────────────┐
+│ ORTA (geniş): Tek / 2'li / 4'lü  │ SAĞ LİSTE    │
+│ / 1+3 ekranlar                   │ gruplu kanal │
+│ + altında yayın rehberi          │ kartları     │
+└──────────────────────────────────┴──────────────┘
+```
 
-- Varsayılan liste `channels.json` içinde; `channels-data.js` aynı listenin gömülü kopyasıdır (çevrimdışı/ilk açılış için).
-- Her kanal için `url` (birincil) ve `urls` (yedekler) alanları vardır. Uygulama yalnızca **HTTPS** adresleri kullanır; HTTP karışık içerik nedeniyle HTTPS sitelerde çalışmaz.
-- Kanal kimlikleri iptv-org kimlikleriyle uyumludur (`TRT1.tr`, `ATV.tr`, `CNNTurk.tr` gibi). EPG eşleşmesi bu kimlikler ve kanal adı üzerinden yapılır.
-- Yayın adresleri halka açık kaynaklardan ve kanalların kendi web oynatıcılarından alınır. Bir adres zamanla ölürse uygulama aynı kanalın `urls` listesindeki yedekleri dener; hiçbiri açılmazsa hata ekranındaki **Sonraki kanal** ile devam edebilirsiniz.
-- Yayınlar Chromium/Edge + hls.js ile test edilir. Tarayıcıda donanım hızlandırma kapalıysa 1080p yayınlarda takılma görülebilir; bu bir yayın hatası değildir.
+- 🖥️ **Aynı anda 4 TV ekranı:** Tek, 2'li, 4'lü (2×2), 1 büyük + 3 küçük.
+  Her ekranın kendi oynat/duraklat, **kendi ses simgesi + çubuğu**, favori, tam ekranı var.
+  🚚 **Sürükle-bırak:** ekran üstündeki ⊕ simgesini tutup başka ekrana sürükleyin — kanallar yer değiştirir (1+3'ün büyüğüyle de).
+  🫥 **Otomatik gizlenme:** ekran adları ve kontroller fare gidince veya **1 saniye** hareketsizlikte gizlenir; dokununca/fareyi oynatınca geri gelir.
+- 📺 **157 TV kanalı** (iptv-org, HTTPS doğrulanmış) + **189 radyo** (Radio Browser, HTTPS doğrulanmış).
+  Sağ liste gruplu (renkli başlıklar, tek tek veya toplu aç/kapa), karta tıklayınca aktif ekrana yüklenir.
+- 📻 **Arka plan radyosu:** alttaki çubuktan yönetilir, TV'ye geçince de çalmaya devam eder.
+- 🔀 **Sıralama:** Varsayılan, A→Z, Z→A, **Favoriler önce**, **Son izlenenler önce**, **Gruba göre**, **Ekrandakiler önce**.
+- 🕘 **Son İzlenenler:** her öğenin × düğmesiyle tek tek, “🗑️ Geçmişi temizle” ile toplu çıkarma.
+- 📅 **Rehber ekran altında:** orta alanda kanalın gün gün programı (Bugün/Yarın/+2) açılır; ayrı pencere yok.
+- ⚙️ **Ayarlar sağ üstte:** dişli simgesi, sağa bağlı açılır paneli açar (dışına tıklayınca kapanır).
+- 🧭 **Gruplar şeridi:** kompakt çipler ‹ › oklarıyla (ve tekerlekle) kaydırılır; tüm gruplara stabil şekilde erişilir.
+- ⭐ TV/radyo ayrı favoriler ve geçmiş, 🌙 uyku zamanlayıcı, ℹ bilgi penceresi (adres kopyala/paylaş), kendi M3U listeniz, PWA kurulumu.
 
-## EPG (program rehberi)
+> ⚖️ Kanallar/radyolar üçüncü taraflara aittir; adresler zamanla değişebilir veya bölge kısıtlı olabilir. Çoklu ekranda bant genişliği ekran sayısıyla artar.
 
-- Kaynak: [mammadow/az-tr-iptv EPG](https://raw.githubusercontent.com/mammadow/az-tr-iptv/main/dist/epg.xml.gz) (TR + AZ + RU kanalları, gzip XMLTV).
-- Uygulama EPG'yi açılışta indirir, gzip'i `DecompressionStream` ile açar, yalnızca **son 2 saat + sonraki 72 saat** dilimini tarayıcıda saklar.
-- Önbellek anahtarı: `tv_epg_v2`; 6 saatte bir arka planda yenilenir.
-- EPG alınamazsa uygulama normal çalışmaya devam eder; kanal satırlarında “● Canlı yayın” görünür.
-
-## Dosyalar
+## Dosyalar (kompakt yapı)
 
 | Dosya | Açıklama |
 |---|---|
-| `index.html` | Uygulama arayüzü, SVG ikonlar, oynatıcı ve paneller |
-| `style.css` | Mobil öncelikli siyah/kırmızı Limex tarzı tema |
-| `app.js` | Oynatıcı, HLS yedek kaynak mantığı, EPG, arama, favoriler, PWA kurulumu |
-| `vendor/hls.min.js` | Gömülü HLS oynatıcı kütüphanesi |
-| `channels.json` | Doğrulanmış varsayılan kanal listesi |
-| `channels-data.js` | Kanal listesinin gömülü kopyası |
-| `manifest.webmanifest` | PWA kurulum bilgisi (isim, ikon, renk) |
-| `sw.js` | Service Worker (uygulama kabuğu önbelleği) |
-| `icons/` | 192 / 512 / maskable / Apple ikonları |
+| `index.html` | Arayüz, ikonlar, açılır ayarlar paneli, ekran altı rehber |
+| `style.css` | Responsive düzen: geniş orta sahne + sağ liste, 4 yerleşim, sürükle-bırak, otomatik gizlenen kontroller |
+| `app.js` | 4 ekran motoru, sürükle-bırak değiştirme, arka plan radyosu, EPG/rehber, sıralama, geçmiş yönetimi |
+| `channels.json` / `radios.json` | **Kaynak veriler** |
+| `channels-data.js` / `radios-data.js` | Gömülü kopyalar — `python tools/build-data.py` ile üretilir |
+| `tools/build-data.py` | Veri üretim + yinelenen/HTTP kontrolü |
+| `tools/build-single.py` + `Tvizle-tek-dosya.html` | Tek dosyalık uygulama sürümü (üretici + çıktı) |
+| `manifest.webmanifest`, `sw.js`, `epg-worker.js`, `vendor/hls.min.js`, `icons/` | PWA + EPG + oynatıcı |
 
-## 🚀 Yayınlama
+Kanal/radyo eklemek için `channels.json` (veya `radios.json`) içine
+`{"name","logo","group","url","urls":[...],"id"}` biçiminde kayıt ekleyip
+`python tools/build-data.py` çalıştırın; `index.html` içindeki `?v=` ve `sw.js` içindeki `CACHE` sürümünü artırın.
 
-Statik hosting yeterlidir; sunucu tarafı yoktur. **HTTPS zorunludur** (PWA kurulumu ve karışık içerik engeli için).
+## Yayınlama
 
-### 1) GitHub Pages (bu depo hazır)
-- Depo: https://github.com/Mergrad/tvizle
-- Yayın adresi: **https://mergrad.github.io/tvizle/**
-- Güncelleme: `main` dalına push edin; Pages kök dizini otomatik yayınlar.
+Statik hosting + **HTTPS** yeterlidir.
 
-### 2) Netlify
-1. [netlify.com](https://netlify.com) → *Add new site → Deploy manually*
-2. Bu klasörü zip'leyip sürükleyin (veya GitHub reposunu bağlayın)
-3. Site adresiniz hazır: `https://…netlify.app`
+- **GitHub Pages / Netlify / Vercel:** bu klasörü yayınlayın (`netlify.toml`/`vercel.json` hazır). **Apache/cPanel:** dosyaları `public_html` altına kopyalayın (`.htaccess` hazır).
+- Yerel deneme: `python -m http.server 8087 --bind 127.0.0.1` → http://127.0.0.1:8087/
 
-### 3) Vercel
-```bash
-npm i -g vercel
-vercel
-```
+## Kısayollar
 
-### 4) Kendi sunucunuz (Apache/cPanel)
-Dosyaları `public_html` altına kopyalayın. `.htaccess` Service Worker, manifest ve SPA yönlendirmesi için hazırdır.
-
-## 🧑‍💻 Yerel geliştirme
-
-```bash
-# Proje kökünde basit bir statik sunucu
-python -m http.server 8087 --bind 127.0.0.1
-# Tarayıcı: http://127.0.0.1:8087/
-```
-
-- Service Worker ve PWA kurulumu için `localhost` veya HTTPS gerekir.
-- Yayın testleri Chromium/Edge üzerinde yapılır; Safari'de native HLS yedek olarak devrededir.
-
-## 📱 Telefona kurdurma
-
-- **Android:** Sitede **“📲 Uygulamayı Kur”** butonu görünür → dokunun.
-- **iPhone (Safari):** Paylaş ⤴︎ → **Ana Ekrana Ekle**.
-- Kurulunca ana ekranda Tvizle ikonu olur, dokununca tam ekran uygulama gibi açılır (adres çubuğu yok).
-
-## 🎮 Oynatıcı kullanımı
-
-- Kanal satırına dokunun → yayın üstteki oynatıcıda açılır.
-- Video üzerine dokunun → kontroller görünür: oynat/duraklat, ses, kalite, PiP, tam ekran, önceki/sonraki kanal, favori, kapat.
-- Kanal satırındaki **ℹ** bilgi düğmesi → şimdi/sonraki program + rehber.
-- Sol menüdeki **Rehber** veya mobil alt menüdeki **Rehber** → gün gün program listesi.
-- Ayarlar → **Yedek kaynak** kapatılabilir; **M3U URL** ile kendi listeniz kullanılabilir.
-
-## 🔄 Güncelleme
-
-- Kanal listesini değiştirdiyseniz `channels.json` ve `channels-data.js` dosyalarını birlikte güncelleyin.
-- `index.html` içindeki `?v=` sürümlerini ve `sw.js` içindeki `CACHE` adını artırın; eski Service Worker önbelleği böylece temizlenir.
-- Uygulama içinden **Ayarlar → 🔄 Kanal listesini yenile** sunucudaki güncel listeyi çeker.
+`Space` aktif ekran • `M` aktif ekran sesi • `F` aktif ekran tam ekran • `←/→` kanal değiştir • `/` arama • `Esc` kapat
 
 ## Teşekkürler
 
-- [hls.js](https://github.com/video-dev/hls.js)
-- [iptv-org](https://github.com/iptv-org/iptv) kanal kimlikleri ve başlangıç listeleri
-- [mammadow/az-tr-iptv](https://github.com/mammadow/az-tr-iptv) EPG verisi
+[hls.js](https://github.com/video-dev/hls.js) • [iptv-org](https://github.com/iptv-org/iptv) • [Radio Browser](https://www.radio-browser.info/) • EPG: mammadow/az-tr-iptv

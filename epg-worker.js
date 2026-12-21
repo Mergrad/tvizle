@@ -46,7 +46,7 @@ function xmltvRows(text){
     if (!map.has(id)) map.set(id, []);
     map.get(id).push([s, e, title || 'Program', desc.slice(0, 220)]);
   }
-  const now = Date.now(), from = now - 2 * 3600e3, to = now + 72 * 3600e3;
+  const now = Date.now(), from = now - 49 * 3600e3, to = now + 72 * 3600e3;
   const rows = [];
   for (const [id, list] of map){
     const cut = list.filter(x => x[1] > from && x[0] < to).sort((a, b) => a[0] - b[0]);

@@ -1,6 +1,6 @@
-// Tvizle service worker — app shell cache (_channels ve sayfa)
-const CACHE = 'tvizle-v9';
-const ASSETS = ['./','index.html','style.css','app.js','channels-data.js','channels.json','epg-worker.js','vendor/hls.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+// Tvizle service worker — app shell cache (sayfa + listeler)
+const CACHE = 'tvizle-v15';
+const ASSETS = ['./','index.html','style.css','app.js','channels-data.js','channels.json','radios-data.js','radios.json','epg-worker.js','vendor/hls.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -10,7 +10,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // video/logo/proxy SW'den geçmez
-  if (url.pathname.endsWith('channels.json')) {
+  if (url.pathname.endsWith('channels.json') || url.pathname.endsWith('radios.json')) {
     // Stale-while-revalidate: önce cache, arkada güncelle
     e.respondWith(
       caches.open(CACHE).then(async cache => {

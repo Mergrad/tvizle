@@ -9,41 +9,124 @@ const store = {
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
 const GROUP_TR = {News:'Haber',Sports:'Spor',General:'Genel',Entertainment:'Eğlence',Kids:'Çocuk',Animation:'Çocuk',Music:'Müzik',Documentary:'Belgesel',Series:'Dizi',Business:'Ekonomi',Religious:'Dini',Culture:'Kültür',Education:'Eğitim',Outdoor:'Doğa',Lifestyle:'Yaşam',Undefined:'Genel',Movie:'Film',Movies:'Film',Comedy:'Komedi',Travel:'Gezi'};
-const GROUP_ORDER = ['Haber','Spor','Genel','Eğlence','Çocuk','Müzik','Belgesel','Dizi','Ekonomi','Dini','Kültür','Eğitim','Yaşam','Doğa','Film','Komedi'];
+const TV_GROUP_ORDER = ['Genel','Haber','Spor','Eğlence','Çocuk','Müzik','Belgesel','Dizi','Ekonomi','Dini','Kültür','Eğitim','Yaşam','Film','Yerel','Komedi','Gezi'];
+const RADIO_GROUP_ORDER = ['TRT','Pop','Haber','Arabesk','Türkü','Nostalji','Dini','Spor','Rock & Yabancı'];
+const GROUP_COLORS = {
+  'Genel':'#e50914','Haber':'#3b82f6','Spor':'#22c55e','Eğlence':'#a855f7','Çocuk':'#38bdf8','Müzik':'#ec4899',
+  'Belgesel':'#14b8a6','Dizi':'#f97316','Ekonomi':'#f5b301','Dini':'#10b981','Kültür':'#8b5cf6','Eğitim':'#06b6d4',
+  'Yaşam':'#84cc16','Film':'#ef4444','Yerel':'#64748b','Komedi':'#facc15','Gezi':'#2dd4bf',
+  'TRT':'#e50914','Pop':'#ec4899','Arabesk':'#f59e0b','Türkü':'#84cc16','Nostalji':'#a78bfa','Rock & Yabancı':'#6366f1'
+};
+const GROUP_EMOJI = {'Genel':'📺','Haber':'📰','Spor':'⚽','Eğlence':'🎭','Çocuk':'🧒','Müzik':'🎵','Belgesel':'🌍','Dizi':'🎬','Ekonomi':'📈','Dini':'🕌','Kültür':'🎨','Eğitim':'🎓','Yaşam':'🌿','Film':'🎞','Yerel':'🏙','Komedi':'😂','Gezi':'🧳','TRT':'📻','Pop':'🎤','Arabesk':'🎻','Türkü':'🪕','Nostalji':'💿','Rock & Yabancı':'🎸'};
+const GROUP_PALETTE = ['#e50914','#3b82f6','#22c55e','#a855f7','#38bdf8','#ec4899','#14b8a6','#f97316','#f5b301','#10b981','#8b5cf6','#06b6d4','#84cc16','#ef4444','#64748b','#facc15'];
+const groupColor = g => GROUP_COLORS[g] || GROUP_PALETTE[[...String(g)].reduce((h, c) => h + c.charCodeAt(0), 0) % GROUP_PALETTE.length];
+const groupEmoji = g => GROUP_EMOJI[g] || '🏷️';
 const trGroup = g => GROUP_TR[(g || '').split(';')[0].trim()] || (g || 'Genel').split(';')[0].trim() || 'Genel';
+const svgIcon = name => '<svg class="ic"><use href="#i-' + name + '"/></svg>';
+function initials(name){
+  return name.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'TV';
+}
 
 /* ================= durum ================= */
-let channels = [];
-let favs = new Set();
-try { favs = new Set(JSON.parse(store.get('tv_favs', '[]'))); } catch(e){ favs = new Set(); }
-let recent = [];
-try { const r = JSON.parse(store.get('tv_recent', '[]')); recent = Array.isArray(r) ? r : []; } catch(e){ recent = []; }
+let media = 'tv';
+let channels = [], radios = [];
+const favStores = { tv:new Set(), radio:new Set() };
+const recentStores = { tv:[], radio:[] };
+function loadPersisted(){
+  [['tv','tv_favs','tv_recent'],['radio','tv_radio_favs','tv_radio_recent']].forEach(([m,fk,rk]) => {
+    try { favStores[m] = new Set(JSON.parse(store.get(fk, '[]'))); } catch(e){ favStores[m] = new Set(); }
+    try { const r = JSON.parse(store.get(rk, '[]')); recentStores[m] = Array.isArray(r) ? r : []; } catch(e){ recentStores[m] = []; }
+  });
+}
+loadPersisted();
+const favSet = m => favStores[m || media];
+const recentArr = m => recentStores[m || media];
+const persistFavs = m => store.set(m === 'radio' ? 'tv_radio_favs' : 'tv_favs', JSON.stringify([...favStores[m]]));
+const persistRecent = m => store.set(m === 'radio' ? 'tv_radio_recent' : 'tv_recent', JSON.stringify(recentStores[m].slice(0, 40)));
+
 let activeCat = 'Tümü';
 let query = '';
-let current = null;
-let isPlaying = false;
-let hls = null;
-let sourceList = [];
-let sourceIdx = 0;
-let sourceTries = 0;
-let controlsTimer = null;
-let hlsLevels = [];
+let sortMode = store.get('tv_sort', 'default');
+let grouped = store.get('tv_grouped', '1') !== '0';
+let collapsed = new Set();
+try { collapsed = new Set(JSON.parse(store.get('tv_collapsed', '[]'))); } catch(e){ collapsed = new Set(); }
+const persistCollapsed = () => store.set('tv_collapsed', JSON.stringify([...collapsed]));
+let groupOverrides = { tv:{}, radio:{} };
+try { const go = JSON.parse(store.get('tv_group_overrides', '{}')); if (go && typeof go === 'object'){ if (go.tv && typeof go.tv === 'object') groupOverrides.tv = go.tv; if (go.radio && typeof go.radio === 'object') groupOverrides.radio = go.radio; } } catch(e){}
+const persistGroupOverrides = () => store.set('tv_group_overrides', JSON.stringify(groupOverrides));
+let hiddenStores = { tv:new Set(), radio:new Set() };
+try { hiddenStores.tv = new Set(JSON.parse(store.get('tv_hidden_tv', '[]'))); } catch(e){}
+try { hiddenStores.radio = new Set(JSON.parse(store.get('tv_hidden_radio', '[]'))); } catch(e){}
+const hiddenSet = m => hiddenStores[m || media];
+const persistHidden = m => store.set(m === 'radio' ? 'tv_hidden_radio' : 'tv_hidden_tv', JSON.stringify([...hiddenStores[m]]));
+let hiddenLocked = store.get('tv_hidden_locked', '0') === '1';
+let watchStats = { tv:{}, radio:{} };
+try { const ws = JSON.parse(store.get('tv_stats_v1', '{}')); if (ws && typeof ws === 'object'){ if (ws.tv && typeof ws.tv === 'object') watchStats.tv = ws.tv; if (ws.radio && typeof ws.radio === 'object') watchStats.radio = ws.radio; } } catch(e){}
+const persistStats = () => { try { store.set('tv_stats_v1', JSON.stringify(watchStats)); } catch(e){} };
+function fmtDur(sec){
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h > 0 ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
+}
+function statAdd(m, url){ const o = watchStats[m]; if (!o[url]) o[url] = { s: 0 }; o[url].s++; }
+function watchSecOf(ch){ if (!ch) return 0; const o = watchStats[ch.media || media]; return (o && o[ch.url] && o[ch.url].s) || 0; }
+function totalWatchSec(){ let t = 0; ['tv','radio'].forEach(m => Object.values(watchStats[m]).forEach(o => { t += o.s || 0; })); return t; }
+let statTickN = 0;
+function statTick(){
+  let changed = false;
+  slots.forEach(s => { if (s.playing && s.item){ statAdd('tv', s.item.url); changed = true; } });
+  if (bg.playing && bg.item){ statAdd('radio', bg.item.url); changed = true; }
+  if (!changed) return;
+  updateStatsBar();
+  if (++statTickN % 5 === 0) persistStats();
+}
+function updateStatsBar(){
+  const totalEl = $('#statTotal');
+  if (!totalEl) return;
+  totalEl.textContent = fmtDur(totalWatchSec());
+  const s = slots[activeSlot];
+  const nameEl = $('#statSlotName'), timeEl = $('#statSlotTime');
+  if (s && s.item){ nameEl.textContent = 'E' + (s.idx + 1) + ' · ' + s.item.name; timeEl.textContent = fmtDur(watchSecOf(s.item)); }
+  else { nameEl.textContent = '—'; timeEl.textContent = '00:00'; }
+  let top = null;
+  ['tv','radio'].forEach(m => Object.entries(watchStats[m]).forEach(([u, o]) => {
+    if (!top || (o.s || 0) > top.s){ const it = getAll(m).find(c => c.url === u); top = { s: o.s || 0, name: it ? it.name : 'Bilinmiyor' }; }
+  }));
+  $('#statTop').textContent = (top && top.s > 0) ? (top.name + ' ' + fmtDur(top.s)) : '—';
+  $$('.card-watch').forEach(el => {
+    const fake = { url: el.dataset.url, media: el.dataset.media };
+    const sec = watchSecOf(fake);
+    el.textContent = sec > 0 ? '⏱ ' + fmtDur(sec) : '';
+    el.classList.toggle('hidden', !sec);
+  });
+}
+function effGroup(ch){
+  if (!ch) return 'Genel';
+  const m = ch.media || media;
+  const ov = groupOverrides[m] && groupOverrides[m][ch.url];
+  return ov || trGroup(ch.group);
+}
+
+let lastTv = null;
+let infoCh = null;
 let wakeLock = null;
+let sleepTimer = null;
 const optProxy = () => store.get('tv_proxy', '1') !== '0';
-const EPG_URL = 'https://raw.githubusercontent.com/mammadow/az-tr-iptv/main/dist/epg.xml.gz';
-const EPG_CACHE_KEY = 'tv_epg_v2';
-const EPG_TTL = 6 * 60 * 60 * 1000;
-let epg = null;
-let epgFetching = null;
 const optHistory = () => store.get('tv_history', '1') !== '0';
+const getAll = m => (m || media) === 'radio' ? radios : channels;
+const isRadioItem = ch => !!ch && ch.media === 'radio';
+const groupOrder = () => media === 'radio' ? RADIO_GROUP_ORDER : TV_GROUP_ORDER;
+function channelSources(ch){
+  return [ch.url, ...(Array.isArray(ch.urls) ? ch.urls : [])]
+    .filter((u, i, a) => typeof u === 'string' && u && a.indexOf(u) === i);
+}
+const isHlsSrc = src => /\.m3u8(\?|$)/i.test(src || '') || /\.smil(\/|$|\?)/i.test(src || '');
 
-const video = $('#video');
-const player = $('#player');
-const overlay = $('#pOverlay');
-const buffering = $('#buffering');
-
-/* ================= kanal listesi ================= */
+/* ================= veri yükleme ================= */
 function embeddedChannels(){ return Array.isArray(window.TV_CHANNELS_DATA) ? window.TV_CHANNELS_DATA : []; }
+function embeddedRadios(){ return Array.isArray(window.TV_RADIOS_DATA) ? window.TV_RADIOS_DATA : []; }
+function tagMedia(list, m){ return list.map(c => ({ ...c, media:m, logo: (c.logo && c.logo !== 'null') ? c.logo : '' })); }
 
 function parseM3U(text){
   const out = [], seen = new Set(); let cur = null;
@@ -52,10 +135,11 @@ function parseM3U(text){
     if (line.startsWith('#EXTINF')){
       const logo = (line.match(/tvg-logo="([^"]*)"/) || [])[1] || '';
       const grp = (line.match(/group-title="([^"]*)"/) || [])[1] || 'Genel';
+      const tvgid = (line.match(/tvg-id="([^"]*)"/) || [])[1] || '';
       const name = (line.slice(line.lastIndexOf(',') + 1) || 'Kanal').trim();
-      cur = { name, logo, group: grp };
+      cur = { name, logo, group: grp, id: tvgid || null };
     } else if (line && !line.startsWith('#') && cur){
-      if (!seen.has(line)){ seen.add(line); out.push({ ...cur, url: line }); }
+      if (!seen.has(line)){ seen.add(line); out.push({ ...cur, url: line, urls:[line] }); }
       cur = null;
     }
   }
@@ -65,9 +149,11 @@ function parseM3U(text){
 async function loadChannels(force){
   const emb = embeddedChannels();
   const custom = store.get('tv_custom_m3u', '');
-  if (!channels.length && emb.length && !custom){ channels = emb; buildChips(); render(); $('#loadingState').classList.add('hidden'); }
-
-  $('#loadingState').classList.toggle('hidden', channels.length > 0);
+  if (!channels.length && emb.length && !custom){
+    channels = tagMedia(emb, 'tv');
+    if (!lastTv) lastTv = channels[0] || null;
+    if (media === 'tv'){ buildChips(); render(); }
+  }
   try {
     let list;
     if (custom){
@@ -75,29 +161,63 @@ async function loadChannels(force){
       if (!res.ok) throw new Error('Liste açılamadı');
       list = parseM3U(await res.text());
       if (!list.length) throw new Error('Listede kanal bulunamadı');
-      store.set('tv_custom_cache', JSON.stringify(list));
+      try { store.set('tv_custom_cache', JSON.stringify(list)); } catch(e){}
     } else {
       const res = await fetch('channels.json', { cache: force ? 'no-store' : 'default' });
       if (!res.ok) throw new Error('channels.json bulunamadı');
       list = await res.json();
     }
-    channels = list.filter(c => c && c.url && c.name);
+    channels = tagMedia(list.filter(c => c && c.url && c.name), 'tv');
     if (!channels.length) throw new Error('Liste boş');
-    triedProxy = false;
   } catch(e){
     const cached = store.get('tv_custom_cache', '');
-    if (cached){ channels = JSON.parse(cached); toast('İnternet yok, kayıtlı liste açılıyor'); }
-    else if (emb.length){ channels = emb; if (custom) toast('Kendi listeniz yüklenemedi, varsayılan liste kullanılıyor'); }
+    if (cached){ try { channels = tagMedia(JSON.parse(cached), 'tv'); toast('İnternet yok, kayıtlı liste açılıyor'); } catch(err){} }
+    else if (emb.length){ channels = tagMedia(emb, 'tv'); if (custom) toast('Kendi listeniz yüklenemedi, varsayılan liste kullanılıyor'); }
     if (!channels.length) toast('Kanal listesi yüklenemedi: ' + e.message);
   }
-  $('#loadingState').classList.add('hidden');
-  buildChips();
-  if (!current && channels.length) setCurrent(channels[0], false);
-  render();
+  if (!lastTv && channels.length) lastTv = channels[0];
+  updateCounts();
+  if (media === 'tv'){ buildChips(); render(); }
+  updateLoading();
 }
 
+async function loadRadios(force){
+  const emb = embeddedRadios();
+  if (!radios.length && emb.length){
+    radios = tagMedia(emb, 'radio');
+    if (media === 'radio'){ buildChips(); render(); }
+  }
+  try {
+    const res = await fetch('radios.json', { cache: force ? 'no-store' : 'default' });
+    if (!res.ok) throw new Error('radios.json bulunamadı');
+    const list = await res.json();
+    radios = tagMedia(list.filter(c => c && c.url && c.name), 'radio');
+    if (!radios.length) throw new Error('Liste boş');
+  } catch(e){
+    if (emb.length) radios = tagMedia(emb, 'radio');
+    else if (!radios.length && media === 'radio') toast('Radyo listesi yüklenemedi');
+  }
+  updateCounts();
+  if (media === 'radio'){ buildChips(); render(); }
+  updateLoading();
+  updateRadioStage();
+}
 
-/* ================= EPG / YAYIN AKIŞI ================= */
+function updateLoading(){
+  const h = $('#loadingState');
+  if (h) h.classList.toggle('hidden', getAll().length > 0);
+}
+function updateCounts(){
+  const tc = $('#tvCount'), rc = $('#radioCount');
+  if (tc) tc.textContent = channels.length;
+  if (rc) rc.textContent = radios.length;
+  const fc = $('#footerCounts');
+  if (fc && channels.length) fc.textContent = channels.length + ' TV kanalı • ' + radios.length + ' radyo • Kanallar halka açık listelerden alınır; üçüncü taraflara aittir, zamanla değişebilir. Favoriler bu cihazda saklanır.';
+  const di = $('#dataInfoTxt');
+  if (di) di.textContent = 'Veri: ' + channels.length + ' TV kanalı (iptv-org), ' + radios.length + ' radyo (Radio Browser, HTTPS doğrulanmış).';
+}
+
+/* ================= EPG ================= */
 function normName(s){
   return String(s || '').toLocaleLowerCase('tr-TR')
     .replace(/[âàáä]/g, 'a').replace(/[îí]/g, 'i').replace(/[ûú]/g, 'u')
@@ -113,12 +233,17 @@ function epgAliases(name){
   return out;
 }
 function parseXmltvDate(v){
-  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2})(\d{2}))?$/.exec(String(v || '').trim());
+  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2})(\d{2}))?$/.test(String(v || '').trim())
+    ? /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2})(\d{2}))?$/.exec(String(v || '').trim()) : null;
   if (!m) return 0;
   const off = m[7] ? m[7] + m[8] + ':' + m[9] : '+00:00';
   const d = Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6] + off);
   return isNaN(d) ? 0 : d;
 }
+const EPG_URL = 'https://raw.githubusercontent.com/mammadow/az-tr-iptv/main/dist/epg.xml.gz';
+const EPG_CACHE_KEY = 'tv_epg_v3';
+const EPG_TTL = 6 * 60 * 60 * 1000;
+let epg = null, epgFetching = null;
 function applyEpg(rows, stamp){
   const byId = new Map(), byName = new Map();
   rows.forEach(r => {
@@ -128,7 +253,9 @@ function applyEpg(rows, stamp){
     (r.n || []).forEach(n => { epgAliases(n).forEach(k => { if (!byName.has(k)) byName.set(k, list); }); });
   });
   epg = { byId, byName, updated: stamp || Date.now() };
-  refreshEpgUI();
+  refreshEpgRows();
+  if (!$('#guidePanel').classList.contains('hidden')) renderGuide();
+  if (infoCh && !$('#infoSheet').classList.contains('hidden')) updateInfoSheet(infoCh);
 }
 function readEpgCache(){
   try { const v = JSON.parse(localStorage.getItem(EPG_CACHE_KEY) || 'null'); return v && Array.isArray(v.rows) && v.rows.length ? v : null; } catch(e){ return null; }
@@ -139,7 +266,6 @@ async function initEpg(){
     applyEpg(c.rows, c.t);
     if (Date.now() - c.t < EPG_TTL) return;
   }
-  // İlk yayın açılışı EPG indirmesiyle yarışmasın: 12 sn sonra arka planda yenile
   setTimeout(fetchEpg, 12000);
 }
 async function parseEpgBuf(buf){
@@ -165,7 +291,7 @@ async function parseEpgBuf(buf){
     if (!map.has(id)) map.set(id, []);
     map.get(id).push([s, e, (p.querySelector('title')?.textContent || 'Program').trim(), (p.querySelector('desc')?.textContent || '').trim()]);
   });
-  const now = Date.now(), from = now - 2 * 3600e3, to = now + 72 * 3600e3;
+  const now = Date.now(), from = now - 49 * 3600e3, to = now + 72 * 3600e3;
   const rows = [];
   for (const [id, list] of map){
     const cut = list.filter(x => x[1] > from && x[0] < to).sort((a, b) => a[0] - b[0]);
@@ -210,10 +336,9 @@ async function fetchEpg(){
   })();
   return epgFetching;
 }
-
 const EPG_ID_ALIAS = { 'now.tr':'nowtv.tr', 'a2tv.tr':'a2.tr', 'krt.tr':'krttv.tr' };
 function epgLookup(ch){
-  if (!epg || !ch) return null;
+  if (!epg || !ch || isRadioItem(ch)) return null;
   const alt = EPG_ID_ALIAS[String(ch.epg || ch.id || '').toLowerCase()];
   if (alt){ const hit = epg.byId.get(alt); if (hit) return hit; }
   if (ch.epg){ const hit = epg.byId.get(String(ch.epg).toLowerCase()); if (hit) return hit; }
@@ -232,54 +357,861 @@ function epgNow(ch, at){
 }
 function fmtTime(ms){ return new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
 function fmtRange(p){ return fmtTime(p.s) + ' – ' + fmtTime(p.e); }
-function refreshEpgUI(){
-  render();
-  if (current) updateMeta();
-  if (!$('#guideSheet').classList.contains('hidden')) renderGuide();
-}
 function refreshEpgRows(){
   if (!epg) return;
   const map = new Map(channels.map(c => [c.url, c]));
-  $$('.ch-row').forEach(row => {
-    const ch = map.get(row.dataset.key);
-    if (!ch) return;
+  $$('.ch-card[data-media="tv"]').forEach(card => {
+    const ch = map.get(card.dataset.key); if (!ch) return;
     const ni = epgNow(ch);
-    const nowEl = row.querySelector('[data-role="now"]');
-    const timeEl = row.querySelector('[data-role="time"]');
-    if (nowEl) nowEl.textContent = ni ? ni.p.title : '● Canlı yayın';
-    if (timeEl) timeEl.textContent = ni ? fmtRange(ni.p) : trGroup(ch.group);
-    const line = row.querySelector('.ch-line');
-    if (line) line.style.width = ni ? ni.pct.toFixed(1) + '%' : '100%';
+    const nowEl = card.querySelector('[data-role="cardnow"]');
+    if (nowEl) nowEl.textContent = ni ? ni.p.title : '';
   });
-  if (current){
-    const ni = epgNow(current);
-    const el = $('#ovProgram');
-    if (el) el.textContent = ni ? ni.p.title + ' • ' + fmtRange(ni.p) : '';
-    updateInfoEpg();
+  slots.forEach(s => { if (s.item && !isRadioItem(s.item)) updateTileSub(s); });
+}
+
+/* ================= ortak medya bağlama ================= */
+function attachMedia(video, src, handlers){
+  handlers = handlers || {};
+  let hls = null, recovered = false;
+  const playIt = () => {
+    const p = video.play();
+    if (p && p.catch) p.catch(err => { if (handlers.onPlayBlocked) handlers.onPlayBlocked(err); });
+  };
+  const fail = data => { if (handlers.onFatal) handlers.onFatal(data || {}); };
+  if (!src){ fail({ empty:true }); return null; }
+  if (isHlsSrc(src) && window.Hls && Hls.isSupported()){
+    hls = new Hls({
+      enableWorker: true, lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 24,
+      manifestLoadingTimeOut: 20000, manifestLoadingMaxRetry: 1,
+      levelLoadingTimeOut: 20000, levelLoadingMaxRetry: 1,
+      fragLoadingTimeOut: 30000, fragLoadingMaxRetry: 1
+    });
+    hls.loadSource(src);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => { if (handlers.onManifest) handlers.onManifest(hls); playIt(); });
+    hls.on(Hls.Events.LEVEL_SWITCHED, () => { if (handlers.onLevelSwitch) handlers.onLevelSwitch(hls); });
+    hls.on(Hls.Events.ERROR, (evt, data) => {
+      if (!data.fatal) return;
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered){
+        recovered = true;
+        try { hls.recoverMediaError(); return; } catch(e){}
+      }
+      fail(data);
+    });
+  } else if (isHlsSrc(src) && video.canPlayType('application/vnd.apple.mpegurl')){
+    video.src = src; playIt();
+  } else if (!isHlsSrc(src)){
+    video.src = src; playIt();
+  } else {
+    fail({ unsupported:true });
+  }
+  return hls;
+}
+function updateWakeLock(){
+  const anyPlaying = slots.some(s => s.playing) || bg.playing;
+  if (anyPlaying && !wakeLock && navigator.wakeLock){
+    navigator.wakeLock.request('screen').then(l => { wakeLock = l; l.addEventListener && l.addEventListener('release', () => { wakeLock = null; }); }).catch(() => {});
+  } else if (!anyPlaying && wakeLock){
+    try { wakeLock.release(); } catch(e){} wakeLock = null;
   }
 }
 
-/* ================= render ================= */
+/* ================= TV ekranları (slotlar) ================= */
+const stageEl = $('#stage');
+let layout = store.get('tv_layout', '1');
+if (!['1','2','4','focus'].includes(layout)) layout = '1';
+let activeSlot = 0;
+const slots = [];
+
+function visibleSlotsFor(l){
+  if (l === '1') return [0];
+  if (l === '2') return [0, 1];
+  return [0, 1, 2, 3];
+}
+function tileHTML(i){
+  return '<video playsinline preload="none"></video>' +
+  '<div class="tile-empty"><div class="te-logo">TV</div><div class="te-name">Kanal seçilmedi</div><div class="te-sub">Listeden veya ızgaradan kanal seçin</div><button class="te-play" data-act="play" aria-label="Oynat">' + svgIcon('play') + '</button></div>' +
+  '<div class="tile-buffer hidden"><span class="spinner"></span></div>' +
+  '<div class="tile-error hidden"><div class="te-t">📡</div><p class="te-msg">Yayın açılamadı.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
+  '<span class="tile-slot-tag">EKRAN ' + (i + 1) + '</span>' +
+  '<div class="tile-top"><img class="tile-logo hidden" alt=""><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
+  '<button class="tile-btn drag-handle" data-act="drag" title="Sürükleyerek ekranları değiştir" aria-label="Ekranı sürükle">' + svgIcon('move') + '</button>' +
+  '<button class="tile-btn fav" data-act="fav" title="Favori" aria-label="Favori">☆</button>' +
+  '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button></div>' +
+  '<div class="tile-bottom">' +
+    '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
+    '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
+    '<input class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ekran sesi">' +
+    '<span class="live-badge"><span class="live-dot"></span>CANLI</span><span class="spacer"></span>' +
+    '<button class="tile-btn qual hidden" data-act="quality" aria-label="Kalite">' + svgIcon('sliders') + ' <span class="q-label">Otomatik</span></button>' +
+    '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
+    '<button class="tile-btn" data-act="full" aria-label="Tam ekran">' + svgIcon('full') + '</button>' +
+  '</div>' +
+  '<div class="quality-menu hidden"><div class="qm-head">Yayın Kalitesi</div><div class="qm-list"></div></div>';
+}
+function createTiles(){
+  stageEl.innerHTML = '';
+  for (let i = 0; i < 4; i++){
+    const el = document.createElement('div');
+    el.className = 'tile';
+    el.dataset.slot = i;
+    el.innerHTML = tileHTML(i);
+    stageEl.appendChild(el);
+    const slot = {
+      idx: i, el,
+      video: el.querySelector('video'),
+      emptyEl: el.querySelector('.tile-empty'),
+      bufferEl: el.querySelector('.tile-buffer'),
+      errorEl: el.querySelector('.tile-error'),
+      errorMsg: el.querySelector('.te-msg'),
+      logoEl: el.querySelector('.tile-logo'),
+      nameEl: el.querySelector('.tile-name'),
+      subEl: el.querySelector('.tile-sub'),
+      favBtn: el.querySelector('.fav'),
+      playIc: el.querySelector('.play-ic'),
+      muteBtn: el.querySelector('.mute'),
+      muteIc: el.querySelector('.mute-ic'),
+      vol: el.querySelector('.vol'),
+      qualBtn: el.querySelector('.qual'),
+      qLabel: el.querySelector('.q-label'),
+      pipBtn: el.querySelector('.pipbtn'),
+      qualMenu: el.querySelector('.quality-menu'),
+      qList: el.querySelector('.qm-list'),
+      item: null, hls: null, levels: [],
+      srcList: [], srcIdx: 0, tries: 0,
+      playing: false, started: false, wantPlay: false, suspending: false,
+      muted: i !== 0, volume: 1, timer: null
+    };
+    slots[i] = slot;
+    slot.video.addEventListener('playing', () => {
+      slot.playing = true; slot.wantPlay = true;
+      clearTimeout(slot.timer);
+      slot.bufferEl.classList.add('hidden');
+      slot.errorEl.classList.add('hidden');
+      slot.emptyEl.classList.add('hidden');
+      updateSlotUI(slot); refreshInuse(); updateWakeLock();
+    });
+    slot.video.addEventListener('pause', () => {
+      const was = slot.playing;
+      slot.playing = false;
+      if (!slot.suspending && slot.started) slot.wantPlay = false;
+      updateSlotUI(slot); refreshInuse(); updateWakeLock();
+      if (was && slot.item && !slot.suspending) { /* duraklatıldı */ }
+    });
+    slot.video.addEventListener('waiting', () => { if (slot.item && slot.started) slot.bufferEl.classList.remove('hidden'); });
+    slot.video.addEventListener('canplay', () => { slot.bufferEl.classList.add('hidden'); clearTimeout(slot.timer); });
+    slot.video.addEventListener('error', () => {
+      if (slot.hls) return;
+      if (!slot.video.getAttribute('src')) return;
+      slotFatal(slot, {});
+    });
+    slot.vol.addEventListener('input', e => {
+      slot.volume = Number(e.target.value);
+      slot.video.volume = slot.volume;
+      if (slot.volume > 0 && slot.muted) setSlotMuted(slot, false);
+      store.set('tv_vol', String(slot.volume));
+    });
+  }
+  // ekran olayları (tek delegasyon)
+  stageEl.addEventListener('click', e => {
+    const tile = e.target.closest('.tile');
+    if (!tile) return;
+    const slot = slots[Number(tile.dataset.slot)];
+    if (justDragged()) return;
+  const actBtn = e.target.closest('[data-act]');
+    if (actBtn){
+      e.stopPropagation();
+      handleTileAction(slot, actBtn.dataset.act);
+      return;
+    }
+    if (e.target.closest('input,.quality-menu')) return;
+    selectSlot(slot.idx);
+    const wasOn = stageEl.classList.contains('ui-on');
+    pokeUI();
+    if (!slot.item){
+      toast('Önce bir kanal seçin');
+    } else if (wasOn || !slot.emptyEl.classList.contains('hidden')){
+      toggleSlotPlay(slot);
+    }
+  });
+  stageEl.addEventListener('dblclick', e => {
+    const tile = e.target.closest('.tile');
+    if (!tile || e.target.closest('button,input,.quality-menu')) return;
+    toggleTileFullscreen(slots[Number(tile.dataset.slot)]);
+  });
+}
+/* ---- kontrolleri 1 sn sonra gizle ---- */
+let uiTimer = null;
+function pokeUI(){
+  stageEl.classList.add('ui-on');
+  clearTimeout(uiTimer);
+  uiTimer = setTimeout(() => stageEl.classList.remove('ui-on'), 1000);
+}
+stageEl.addEventListener('pointermove', () => pokeUI());
+stageEl.addEventListener('pointerdown', () => pokeUI(), { passive: true });
+stageEl.addEventListener('mouseleave', () => { clearTimeout(uiTimer); stageEl.classList.remove('ui-on'); });
+
+/* ---- ekranları sürükleyip değiştirme ---- */
+let dragState = null;
+let lastDragEnd = 0;
+function justDragged(){ return Date.now() - lastDragEnd < 350; }
+function swapSlotItems(a, b){
+  const sa = slots[a], sb = slots[b];
+  if (!sa || !sb || a === b) return;
+  const fields = ['item','srcList','srcIdx','tries','levels','muted','volume','wantPlay'];
+  const tmp = {};
+  fields.forEach(f => { tmp[f] = sa[f]; });
+  [sa, sb].forEach(s => { s.suspending = true; slotDestroyStream(s); s.suspending = false; s.errorEl.classList.add('hidden'); });
+  fields.forEach(f => { sa[f] = sb[f]; sb[f] = tmp[f]; });
+  [sa, sb].forEach(s => {
+    if (s.item){
+      updateTileMeta(s);
+      s.video.muted = s.muted; s.video.volume = s.volume; s.vol.value = s.muted ? 0 : s.volume;
+    } else {
+      clearSlot(s);
+    }
+  });
+  const vis = visibleSlotsFor(layout);
+  [sa, sb].forEach(s => {
+    if (s.item && s.wantPlay && vis.includes(s.idx)) slotAttach(s, s.srcList[s.srcIdx] || s.item.url);
+    else if (s.item){ s.emptyEl.classList.remove('hidden'); updateSlotUI(s); }
+  });
+  refreshInuse(); updateWakeLock();
+  toast('Ekranlar değiştirildi');
+}
+stageEl.addEventListener('pointerdown', e => {
+  const handle = e.target.closest('.drag-handle');
+  if (!handle) return;
+  const tileEl = handle.closest('.tile');
+  if (!tileEl) return;
+  const slot = slots[Number(tileEl.dataset.slot)];
+  if (!slot || !slot.item) return;
+  e.preventDefault();
+  pokeUI();
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-ghost';
+  ghost.innerHTML = (slot.item.logo ? '<img alt="" src="' + esc(slot.item.logo) + '" referrerpolicy="no-referrer">' : '') + '<span>' + esc(slot.item.name) + '</span>';
+  document.body.appendChild(ghost);
+  ghost.style.left = e.clientX + 'px';
+  ghost.style.top = e.clientY + 'px';
+  dragState = { slotIdx: slot.idx, ghost, targetIdx: -1 };
+  const move = ev => {
+    if (!dragState) return;
+    ghost.style.left = ev.clientX + 'px';
+    ghost.style.top = ev.clientY + 'px';
+    const el = document.elementFromPoint(ev.clientX, ev.clientY);
+    const tEl = el && el.closest ? el.closest('.tile') : null;
+    const tIdx = tEl ? Number(tEl.dataset.slot) : -1;
+    dragState.targetIdx = tIdx;
+    slots.forEach(s => s.el.classList.toggle('drop-target', s.idx === tIdx && tIdx !== dragState.slotIdx));
+  };
+  const up = ev => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    slots.forEach(s => s.el.classList.remove('drop-target'));
+    ghost.remove();
+    const targetIdx = dragState ? dragState.targetIdx : -1;
+    const srcIdx = dragState ? dragState.slotIdx : -1;
+    dragState = null;
+    lastDragEnd = Date.now();
+    if (targetIdx >= 0 && targetIdx !== srcIdx) swapSlotItems(srcIdx, targetIdx);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+});
+
+function handleTileAction(slot, act){
+  if (act === 'drag') return;
+  selectSlot(slot.idx);
+  if (act === 'play') toggleSlotPlay(slot);
+  else if (act === 'mute') setSlotMuted(slot, !slot.muted, true);
+  else if (act === 'fav'){ if (slot.item) toggleFav(slot.item); }
+  else if (act === 'close') clearSlot(slot);
+  else if (act === 'retry'){ slot.tries = 0; slot.errorEl.classList.add('hidden'); slotAttach(slot, slot.srcList[slot.srcIdx]); }
+  else if (act === 'next') stepSlot(slot, 1);
+  else if (act === 'quality') toggleSlotQuality(slot);
+  else if (act === 'pip') toggleSlotPip(slot);
+  else if (act === 'full') toggleTileFullscreen(slot);
+}
+function selectSlot(i){
+  activeSlot = i;
+  slots.forEach(s => s.el.classList.toggle('active-slot', s.idx === i));
+  updateStatsBar();
+}
+function updateSlotUI(slot){
+  slot.playIc.innerHTML = svgIcon(slot.playing ? 'pause' : 'play');
+  slot.el.classList.toggle('paused', !slot.playing);
+  slot.el.classList.toggle('is-empty', !slot.emptyEl.classList.contains('hidden'));
+  slot.muteIc.innerHTML = svgIcon(slot.muted ? 'mute' : 'volume');
+  slot.muteBtn.classList.toggle('muted-on', slot.muted);
+  slot.muteBtn.classList.toggle('on', !slot.muted);
+  slot.vol.value = slot.muted ? 0 : slot.volume;
+  if (slot.item){
+    const on = favSet('tv').has(slot.item.url);
+    slot.favBtn.textContent = on ? '★' : '☆';
+    slot.favBtn.classList.toggle('on', on);
+  }
+}
+function updateTileSub(slot){
+  if (!slot.item) return;
+  const ni = epgNow(slot.item);
+  const g = effGroup(slot.item);
+  slot.subEl.innerHTML = '<span class="gdot" style="--gc:' + groupColor(g) + ';background:' + groupColor(g) + '"></span>' + esc(ni ? (ni.p.title + ' • ' + fmtRange(ni.p)) : g);
+}
+function updateTileMeta(slot){
+  const ch = slot.item;
+  if (!ch){
+    slot.nameEl.textContent = '—';
+    slot.subEl.textContent = '';
+    slot.logoEl.classList.add('hidden');
+    slot.el.style.removeProperty('--gc');
+    return;
+  }
+  slot.el.style.setProperty('--gc', groupColor(effGroup(ch)));
+  slot.nameEl.textContent = ch.name;
+  updateTileSub(slot);
+  if (ch.logo){
+    slot.logoEl.src = ch.logo;
+    slot.logoEl.classList.remove('hidden');
+    slot.logoEl.onerror = () => slot.logoEl.classList.add('hidden');
+  } else slot.logoEl.classList.add('hidden');
+  const teLogo = slot.emptyEl.querySelector('.te-logo');
+  const teName = slot.emptyEl.querySelector('.te-name');
+  teName.textContent = ch.name;
+  teLogo.innerHTML = '';
+  if (ch.logo){
+    const img = document.createElement('img');
+    img.src = ch.logo; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { teLogo.textContent = initials(ch.name); };
+    teLogo.appendChild(img);
+  } else teLogo.textContent = initials(ch.name);
+  slot.emptyEl.querySelector('.te-sub').textContent = effGroup(ch) + ' • Canlı yayın';
+  updateSlotUI(slot);
+}
+function slotDestroyStream(slot){
+  clearTimeout(slot.timer);
+  if (slot.hls){ try { slot.hls.destroy(); } catch(e){} slot.hls = null; }
+  try {
+    slot.video.pause();
+    if (slot.video.getAttribute('src')){ slot.video.removeAttribute('src'); slot.video.load(); }
+  } catch(e){}
+  slot.playing = false;
+  slot.started = false;
+  slot.bufferEl.classList.add('hidden');
+}
+function slotArmTimer(slot){
+  clearTimeout(slot.timer);
+  slot.timer = setTimeout(() => {
+    if (slot.item && !slot.playing && slot.started) slotFatal(slot, {});
+  }, 18000);
+}
+function slotAttach(slot, src){
+  slotDestroyStream(slot);
+  if (!slot.item) return;
+  slot.errorEl.classList.add('hidden');
+  slot.started = true;
+  slot.emptyEl.classList.add('hidden');
+  slot.bufferEl.classList.remove('hidden');
+  slot.video.muted = slot.muted;
+  slot.video.volume = slot.volume;
+  slotArmTimer(slot);
+  slot.hls = attachMedia(slot.video, src, {
+    onManifest: hls => {
+      slot.levels = hls.levels.map((l, i) => ({ i, h: l.height, bitrate: l.bitrate }));
+      if (slot.idx === 0) updateSlotQualityLabel(slot);
+    },
+    onLevelSwitch: () => { if (slot.idx === 0) updateSlotQualityLabel(slot); },
+    onPlayBlocked: () => {
+      if (!slot.muted){ setSlotMuted(slot, true); try { slot.video.play().catch(() => {}); } catch(e){} }
+    },
+    onFatal: data => slotFatal(slot, data)
+  });
+  updateSlotUI(slot);
+  updateQualityButtons();
+}
+function slotFatal(slot, data){
+  if (!slot.item) return;
+  if (data && data.details === 'manifestIncompatibleCodecsError' && !tryNextSlotSource(slot)){
+    showSlotError(slot, 'Bu tarayıcı yayının video biçimini (codec) desteklemiyor. Chrome, Edge veya Safari güncel sürümünü kullanın.');
+    return;
+  }
+  if (tryNextSlotSource(slot)) return;
+  if (retrySlotSource(slot)) return;
+  showSlotError(slot, 'Kanal şu an yayında olmayabilir veya bölgenizde kısıtlı olabilir.');
+}
+function showSlotError(slot, msg){
+  clearTimeout(slot.timer);
+  slot.playing = false; slot.wantPlay = false;
+  slot.bufferEl.classList.add('hidden');
+  slot.errorMsg.textContent = (slot.item ? slot.item.name + ' — ' : '') + msg;
+  slot.errorEl.classList.remove('hidden');
+  slot.emptyEl.classList.add('hidden');
+  updateSlotUI(slot); refreshInuse(); updateWakeLock();
+}
+function tryNextSlotSource(slot){
+  if (!optProxy()) return false;
+  if (slot.srcIdx + 1 >= slot.srcList.length) return false;
+  slot.srcIdx++;
+  slot.tries = 0;
+  toast('Yedek kaynak deneniyor… (' + (slot.srcIdx + 1) + '/' + slot.srcList.length + ')');
+  slotAttach(slot, slot.srcList[slot.srcIdx]);
+  return true;
+}
+function retrySlotSource(slot){
+  if (!slot.srcList.length || slot.tries >= 1) return false;
+  slot.tries++;
+  slotAttach(slot, slot.srcList[slot.srcIdx]);
+  return true;
+}
+function setSlotMuted(slot, muted, announce){
+  slot.muted = muted;
+  slot.video.muted = muted;
+  if (!muted) slot.video.volume = slot.volume;
+  updateSlotUI(slot);
+  if (announce && slot.item) toast(muted ? ('🔇 Ekran ' + (slot.idx + 1) + ' sesi kapatıldı: ' + slot.item.name) : ('🔊 Ekran ' + (slot.idx + 1) + ' sesi açık: ' + slot.item.name));
+}
+function toggleSlotPlay(slot){
+  if (!slot.item){ toast('Önce bir kanal seçin'); return; }
+  slot.errorEl.classList.add('hidden');
+  if (!slot.started){
+    slot.wantPlay = true;
+    if (slot.item && optHistory()){
+      recentStores.tv = [slot.item.url, ...recentStores.tv.filter(u => u !== slot.item.url)];
+      persistRecent('tv');
+    }
+    slotAttach(slot, slot.srcList[slot.srcIdx] || slot.item.url);
+    return;
+  }
+  if (slot.video.paused){
+    slot.wantPlay = true;
+    if (slot.item && optHistory()){
+      recentStores.tv = [slot.item.url, ...recentStores.tv.filter(u => u !== slot.item.url)];
+      persistRecent('tv');
+    }
+    const p = slot.video.play();
+    if (p && p.catch) p.catch(() => {
+      if (!slot.muted){ setSlotMuted(slot, true); slot.video.play().catch(() => {}); toast('Tarayıcı sesli oynatmayı engelledi, ekran sessize alındı'); }
+      else showSlotError(slot, 'Yayın başlatılamadı. Tekrar deneyin.');
+    });
+  } else {
+    slot.video.pause();
+  }
+  updateSlotUI(slot);
+}
+function clearSlot(slot){
+  slot.suspending = true;
+  slotDestroyStream(slot);
+  slot.item = null;
+  slot.srcList = []; slot.srcIdx = 0; slot.tries = 0; slot.levels = [];
+  slot.wantPlay = false; slot.suspending = false;
+  slot.errorEl.classList.add('hidden');
+  // boş durum metinlerini sıfırla
+  const teLogo = slot.emptyEl.querySelector('.te-logo');
+  teLogo.textContent = 'TV';
+  slot.emptyEl.querySelector('.te-name').textContent = 'Kanal seçilmedi';
+  slot.emptyEl.querySelector('.te-sub').textContent = 'Listeden veya ızgaradan kanal seçin';
+  slot.emptyEl.classList.remove('hidden');
+  updateTileMeta(slot);
+  updateSlotUI(slot);
+  updateQualityButtons();
+  refreshInuse(); updateWakeLock();
+}
+function setSlotItem(slot, ch, autoplay){
+  if (!ch) return;
+  slot.item = ch;
+  lastTv = ch;
+  slot.srcList = channelSources(ch);
+  slot.srcIdx = 0; slot.tries = 0; slot.levels = [];
+  slot.errorEl.classList.add('hidden');
+  updateTileMeta(slot);
+  if (autoplay === false){
+    slotDestroyStream(slot);
+    slot.wantPlay = false;
+    slot.emptyEl.classList.remove('hidden');
+    updateSlotUI(slot);
+  } else {
+    slot.wantPlay = true;
+    slotAttach(slot, slot.srcList[0]);
+  }
+  if (optHistory() && ch.media === 'tv' && autoplay !== false){
+    recentStores.tv = [ch.url, ...recentStores.tv.filter(u => u !== ch.url)];
+    persistRecent('tv');
+  }
+  if ('mediaSession' in navigator && media === 'tv'){
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: ch.name, artist: 'Tvizle • Canlı TV', artwork: ch.logo ? [{ src: ch.logo }] : [] }); } catch(e){}
+  }
+  refreshInuse(); updateWakeLock(); updateQualityButtons(); updateStatsBar();
+}
+function loadTvItem(ch){
+  const vis = visibleSlotsFor(layout);
+  const existing = slots.find(s => vis.includes(s.idx) && s.item && s.item.url === ch.url);
+  if (existing){
+    selectSlot(existing.idx);
+    if (!existing.playing) toggleSlotPlay(existing);
+    return;
+  }
+  let slot = slots[activeSlot];
+  if (!vis.includes(slot.idx)) slot = slots[vis[0]];
+  setSlotItem(slot, ch, true);
+  // çoklu ekranda sonraki boş ekrana geç (ardışık tıklamayla doldurma)
+  if (layout !== '1'){
+    const nextEmpty = slots.find(s => vis.includes(s.idx) && !s.item);
+    if (nextEmpty) selectSlot(nextEmpty.idx);
+  }
+}
+function stepSlot(slot, dir){
+  slot = slot || slots[activeSlot];
+  const filtered = getFiltered();
+  const base = filtered.length ? filtered : channels;
+  if (!base.length) return;
+  const i = base.findIndex(c => slot.item && c.url === slot.item.url);
+  const next = i < 0 ? (dir > 0 ? base[0] : base[base.length - 1]) : base[(i + dir + base.length) % base.length];
+  if (next) setSlotItem(slot, next, true);
+}
+function updateQualityButtons(){
+  slots.forEach(s => {
+    const show = layout === '1' && s.idx === 0 && s.hls && s.levels.length > 1;
+    s.qualBtn.classList.toggle('hidden', !show);
+    s.pipBtn.classList.toggle('hidden', !(layout === '1' && s.idx === 0));
+    if (!show) s.qualMenu.classList.add('hidden');
+  });
+}
+function updateSlotQualityLabel(slot){
+  if (!slot.hls || !slot.levels.length){ slot.qLabel.textContent = 'Otomatik'; return; }
+  if (slot.hls.autoLevelEnabled || slot.hls.currentLevel === -1){ slot.qLabel.textContent = 'Otomatik'; return; }
+  const lvl = slot.levels.find(l => l.i === slot.hls.currentLevel);
+  slot.qLabel.textContent = lvl ? (lvl.h ? lvl.h + 'p' : Math.round(lvl.bitrate / 1000) + 'k') : 'Otomatik';
+}
+function buildSlotQualityMenu(slot){
+  slot.qList.innerHTML = '';
+  const auto = document.createElement('button');
+  auto.className = 'qm-item' + (!slot.hls || slot.hls.autoLevelEnabled || slot.hls.currentLevel === -1 ? ' active' : '');
+  auto.innerHTML = '<span>Otomatik</span><small>Bağlantıya göre</small>';
+  auto.onclick = () => { if (slot.hls) slot.hls.currentLevel = -1; updateSlotQualityLabel(slot); buildSlotQualityMenu(slot); slot.qualMenu.classList.add('hidden'); };
+  slot.qList.appendChild(auto);
+  [...slot.levels].sort((a, b) => (b.h || 0) - (a.h || 0) || b.bitrate - a.bitrate).forEach(l => {
+    const b = document.createElement('button');
+    b.className = 'qm-item' + (slot.hls && slot.hls.currentLevel === l.i ? ' active' : '');
+    b.innerHTML = '<span>' + (l.h ? l.h + 'p' : Math.round(l.bitrate / 1000) + 'k') + '</span><small>' + Math.round(l.bitrate / 1000) + ' kbps</small>';
+    b.onclick = () => { if (slot.hls) slot.hls.currentLevel = l.i; updateSlotQualityLabel(slot); buildSlotQualityMenu(slot); slot.qualMenu.classList.add('hidden'); };
+    slot.qList.appendChild(b);
+  });
+}
+function toggleSlotQuality(slot){
+  if (!slot.hls || !slot.levels.length){ toast('Bu yayın için kalite seçeneği yok'); return; }
+  if (slot.qualMenu.classList.contains('hidden')){ buildSlotQualityMenu(slot); slot.qualMenu.classList.remove('hidden'); }
+  else slot.qualMenu.classList.add('hidden');
+}
+function toggleTileFullscreen(slot){
+  if (document.fullscreenElement){ document.exitFullscreen(); return; }
+  if (slot.el.requestFullscreen) slot.el.requestFullscreen().catch(() => {});
+  else if (slot.video.webkitEnterFullscreen) slot.video.webkitEnterFullscreen();
+  else toast('Tam ekran desteklenmiyor');
+}
+async function toggleSlotPip(slot){
+  try {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else if (slot.video.requestPictureInPicture) await slot.video.requestPictureInPicture();
+    else toast('Bu cihazda resim içinde resim yok');
+  } catch(e){ toast('PiP başlatılamadı'); }
+}
+document.addEventListener('fullscreenchange', () => {
+  const fsEl = document.fullscreenElement;
+  slots.forEach(s => {
+    s.el.querySelector('[data-act="full"]').innerHTML = svgIcon(fsEl === s.el ? 'pip' : 'full');
+  });
+});
+
+/* yerleşim */
+function fitStage(){
+  const h = stageEl.clientHeight;
+  if (h > 0) stageEl.style.setProperty('--stageH', h + 'px');
+}
+if ('ResizeObserver' in window){
+  new ResizeObserver(() => fitStage()).observe(stageEl);
+}
+window.addEventListener('resize', fitStage);
+function setLayout(l){
+  layout = l;
+  store.set('tv_layout', l);
+  stageEl.dataset.layout = l;
+  $$('.layout-seg button').forEach(b => b.classList.toggle('active', b.dataset.layout === l));
+  const vis = visibleSlotsFor(l);
+  slots.forEach(s => {
+    const show = vis.includes(s.idx);
+    s.el.classList.toggle('hidden-tile', !show);
+    if (!show){
+      // gizlenen ekranın akışını durdur (sonra kaldığı yerde devam eder)
+      s.wantPlay = s.playing || s.wantPlay;
+      s.suspending = true;
+      slotDestroyStream(s);
+      s.suspending = false;
+      if (s.item) s.emptyEl.classList.remove('hidden');
+    } else if (s.item && s.wantPlay && !s.started){
+      slotAttach(s, s.srcList[s.srcIdx] || s.item.url);
+    }
+  });
+  if (!vis.includes(activeSlot)) activeSlot = vis[0];
+  selectSlot(activeSlot);
+  updateQualityButtons();
+  updateWakeLock();
+  requestAnimationFrame(fitStage);
+}
+$$('.layout-seg button').forEach(b => b.onclick = () => {
+  setLayout(b.dataset.layout);
+  toast(b.dataset.layout === '1' ? 'Tek ekran' : b.dataset.layout === '2' ? 'Yan yana 2 ekran' : b.dataset.layout === '4' ? '2×2 dört ekran' : '1 büyük + 3 küçük ekran');
+});
+
+/* TV ekranlarını askıya al / sürdür (radyo sekmesine geçişte) */
+function suspendTvSlots(){
+  slots.forEach(s => {
+    s.wantPlay = s.playing || (s.started && s.wantPlay);
+    s.suspending = true;
+    slotDestroyStream(s);
+    s.suspending = false;
+  });
+  updateWakeLock();
+}
+function resumeTvSlots(){
+  const vis = visibleSlotsFor(layout);
+  slots.forEach(s => {
+    if (vis.includes(s.idx) && s.item && s.wantPlay && !s.started) slotAttach(s, s.srcList[s.srcIdx] || s.item.url);
+  });
+}
+
+/* ================= arka plan radyosu ================= */
+const bgVideo = $('#bgVideo');
+const bg = {
+  item: null, hls: null, srcList: [], srcIdx: 0, tries: 0,
+  playing: false, muted: false, volume: 1, timer: null
+};
+function bgDestroyStream(){
+  clearTimeout(bg.timer);
+  if (bg.hls){ try { bg.hls.destroy(); } catch(e){} bg.hls = null; }
+  try {
+    bgVideo.pause();
+    if (bgVideo.getAttribute('src')){ bgVideo.removeAttribute('src'); bgVideo.load(); }
+  } catch(e){}
+  bg.playing = false;
+}
+function bgArmTimer(){
+  clearTimeout(bg.timer);
+  bg.timer = setTimeout(() => { if (bg.item && !bg.playing) bgFatal({}); }, 18000);
+}
+function bgAttach(src){
+  bgDestroyStream();
+  if (!src){ bgFatal({}); return; }
+  $('#bgStatus').textContent = 'Bağlanıyor…';
+  bgVideo.muted = bg.muted;
+  bgVideo.volume = bg.volume;
+  bgArmTimer();
+  bg.hls = attachMedia(bgVideo, src, {
+    onPlayBlocked: () => { if (!bg.muted){ setBgMuted(true); bgVideo.play().catch(() => {}); } },
+    onFatal: data => bgFatal(data)
+  });
+  updateBgUI();
+}
+function bgFatal(data){
+  if (data && data.details === 'manifestIncompatibleCodecsError'){
+    $('#bgStatus').textContent = 'Biçim desteklenmiyor';
+    toast('Radyo biçimi desteklenmiyor');
+    updateBgUI(); return;
+  }
+  if (tryNextBgSource()) return;
+  if (retryBgSource()) return;
+  clearTimeout(bg.timer);
+  bg.playing = false;
+  $('#bgStatus').textContent = 'Açılamadı';
+  toast('Radyo açılamadı — tekrar deneyin ya da sonraki radyoya geçin');
+  updateBgUI();
+}
+function tryNextBgSource(){
+  if (!optProxy()) return false;
+  if (bg.srcIdx + 1 >= bg.srcList.length) return false;
+  bg.srcIdx++; bg.tries = 0;
+  toast('Yedek kaynak deneniyor…');
+  bgAttach(bg.srcList[bg.srcIdx]);
+  return true;
+}
+function retryBgSource(){
+  if (!bg.srcList.length || bg.tries >= 1) return false;
+  bg.tries++;
+  bgAttach(bg.srcList[bg.srcIdx]);
+  return true;
+}
+function startRadio(item){
+  if (!item) return;
+  if (bg.item && bg.item.url === item.url){
+    toggleBgPlay();
+    return;
+  }
+  bg.item = item;
+  bg.srcList = channelSources(item);
+  bg.srcIdx = 0; bg.tries = 0;
+  $('#bgBar').classList.remove('hidden');
+  $('#bgName').textContent = item.name;
+  $('#bgDot').style.setProperty('--gc', groupColor(effGroup(item)));
+  $('#bgDot').style.background = groupColor(effGroup(item));
+  const lg = $('#bgLogo');
+  lg.innerHTML = '';
+  if (item.logo){
+    const img = document.createElement('img');
+    img.src = item.logo; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { lg.textContent = initials(item.name); };
+    lg.appendChild(img);
+  } else lg.textContent = initials(item.name);
+  $('#bgStatus').textContent = effGroup(item);
+  updateRadioStage();
+  bgAttach(bg.srcList[0]);
+  if (optHistory()){
+    recentStores.radio = [item.url, ...recentStores.radio.filter(u => u !== item.url)];
+    persistRecent('radio');
+  }
+  if ('mediaSession' in navigator){
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: item.name, artist: 'Tvizle • Canlı Radyo (arka plan)', artwork: item.logo ? [{ src: item.logo }] : [] }); } catch(e){}
+  }
+  refreshInuse(); updateBgUI(); updateStatsBar();
+}
+function toggleBgPlay(){
+  if (!bg.item){ toast('Önce bir radyo seçin'); return; }
+  if (!bgVideo.getAttribute('src') && !bg.hls){
+    bgAttach(bg.srcList[bg.srcIdx] || bg.item.url);
+    return;
+  }
+  if (bgVideo.paused){
+    if (bg.item && optHistory()){
+      recentStores.radio = [bg.item.url, ...recentStores.radio.filter(u => u !== bg.item.url)];
+      persistRecent('radio');
+    }
+    const p = bgVideo.play();
+    if (p && p.catch) p.catch(() => {
+      if (!bg.muted){ setBgMuted(true); bgVideo.play().catch(() => {}); }
+      else { $('#bgStatus').textContent = 'Açılamadı'; }
+    });
+  } else bgVideo.pause();
+  updateBgUI();
+}
+function setBgMuted(muted){
+  bg.muted = muted;
+  bgVideo.muted = muted;
+  if (!muted) bgVideo.volume = bg.volume;
+  $('#bgMute').innerHTML = svgIcon(muted ? 'mute' : 'volume');
+  const v = $('#bgVol'); if (v) v.value = muted ? 0 : bg.volume;
+}
+function stopRadio(){
+  bgDestroyStream();
+  bg.item = null;
+  bg.srcList = []; bg.srcIdx = 0; bg.tries = 0;
+  $('#bgBar').classList.add('hidden');
+  const st = $('#bgStatus'); if (st) st.textContent = '';
+  updateRadioStage();
+  refreshInuse(); updateBgUI(); updateWakeLock();
+}
+function updateBgUI(){
+  $('#bgPlayIcon').innerHTML = svgIcon(bg.playing ? 'pause' : 'play');
+  $('#bgBar').classList.toggle('playing', bg.playing);
+  setBgMuted(bg.muted);
+  updateRadioStage();
+  if (bg.item && bg.playing) $('#bgStatus').textContent = effGroup(bg.item);
+}
+bgVideo.addEventListener('playing', () => {
+  bg.playing = true; clearTimeout(bg.timer);
+  $('#bgStatus').textContent = bg.item ? (effGroup(bg.item) + ' • Çalıyor') : '';
+  updateBgUI(); refreshInuse(); updateWakeLock();
+});
+bgVideo.addEventListener('pause', () => {
+  bg.playing = false;
+  if (bg.item && $('#bgStatus').textContent.includes('Çalıyor')) $('#bgStatus').textContent = effGroup(bg.item);
+  updateBgUI(); refreshInuse(); updateWakeLock();
+});
+bgVideo.addEventListener('error', () => {
+  if (bg.hls) return;
+  if (!bgVideo.getAttribute('src') || !bg.item) return;
+  bgFatal({});
+});
+$('#bgPlay').onclick = toggleBgPlay;
+$('#bgMute').onclick = () => setBgMuted(!bg.muted);
+$('#bgVol').oninput = e => {
+  bg.volume = Number(e.target.value);
+  bgVideo.volume = bg.volume;
+  if (bg.volume > 0 && bg.muted) setBgMuted(false);
+  store.set('tv_bg_vol', String(bg.volume));
+};
+$('#bgClose').onclick = () => { stopRadio(); toast('Radyo kapatıldı'); };
+
+function updateRadioStage(){
+  const item = bg.item || radios[0] || null;
+  const logoBox = $('#radioStageLogo');
+  const nameEl = $('#radioStageName');
+  const groupEl = $('#radioStageGroup');
+  const stage = $('#radioStage');
+  if (!item){
+    logoBox.textContent = 'TV';
+    nameEl.textContent = 'Radyo seç';
+    groupEl.textContent = 'Listeden bir radyo dinle';
+    stage.classList.remove('playing');
+    return;
+  }
+  stage.style.setProperty('--gc', groupColor(effGroup(item)));
+  nameEl.textContent = item.name;
+  groupEl.textContent = effGroup(item) + (bg.item ? (bg.playing ? ' • Çalıyor (arka planda)' : ' • Duraklatıldı') : ' • Çalmak için listeden seçin');
+  logoBox.innerHTML = '';
+  if (item.logo){
+    const img = document.createElement('img');
+    img.src = item.logo; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { logoBox.textContent = initials(item.name); };
+    logoBox.appendChild(img);
+  } else logoBox.textContent = initials(item.name);
+  stage.classList.toggle('playing', !!bg.item && bg.playing);
+}
+
+/* ================= filtreleme ================= */
+function applySort(list){
+  if (sortMode === 'default' || !list.length) return list;
+  const recentRank = new Map(recentArr().map((u, i) => [u, i]));
+  const order = groupOrder();
+  const tvInUse = u => slots.some(s => s.item && s.item.url === u);
+  const byName = (a, b) => a.name.localeCompare(b.name, 'tr');
+  const arr = [...list];
+  if (sortMode === 'az') arr.sort(byName);
+  else if (sortMode === 'za') arr.sort((a, b) => -byName(a, b));
+  else if (sortMode === 'favfirst') arr.sort((a, b) => ((favSet().has(b.url) ? 1 : 0) - (favSet().has(a.url) ? 1 : 0)) || byName(a, b));
+  else if (sortMode === 'recentfirst') arr.sort((a, b) => ((recentRank.has(a.url) ? recentRank.get(a.url) : 9999) - (recentRank.has(b.url) ? recentRank.get(b.url) : 9999)));
+  else if (sortMode === 'group') arr.sort((a, b) => {
+    const ga = order.indexOf(effGroup(a)), gb = order.indexOf(effGroup(b));
+    return ((ga < 0 ? 99 : ga) - (gb < 0 ? 99 : gb)) || byName(a, b);
+  });
+  else if (sortMode === 'onair') arr.sort((a, b) => {
+    const ia = isRadioItem(a) ? (bg.item && bg.item.url === a.url ? 1 : 0) : (tvInUse(a.url) ? 1 : 0);
+    const ib = isRadioItem(b) ? (bg.item && bg.item.url === b.url ? 1 : 0) : (tvInUse(b.url) ? 1 : 0);
+    return (ib - ia) || ((favSet().has(b.url) ? 1 : 0) - (favSet().has(a.url) ? 1 : 0)) || byName(a, b);
+  });
+  return arr;
+}
 function getFiltered(){
-  let list = channels;
-  if (activeCat === 'Favoriler') list = list.filter(c => favs.has(c.url));
+  let list = getAll();
+  const hid = hiddenSet();
+  if (activeCat === 'Silinen') list = list.filter(c => hid.has(c.url));
+  else list = list.filter(c => !hid.has(c.url));
+  if (activeCat === 'Favoriler') list = list.filter(c => favSet().has(c.url));
   else if (activeCat === 'Son İzlenen'){
-    const m = new Map(channels.map(c => [c.url, c]));
-    list = recent.map(u => m.get(u)).filter(Boolean);
-  } else if (activeCat !== 'Tümü') list = list.filter(c => trGroup(c.group) === activeCat);
+    const m = new Map(list.map(c => [c.url, c]));
+    list = recentArr().map(u => m.get(u)).filter(Boolean);
+  } else if (activeCat !== 'Tümü' && activeCat !== 'Silinen') list = list.filter(c => effGroup(c) === activeCat);
   if (query){
     const q = query.toLocaleLowerCase('tr-TR');
-    list = list.filter(c => c.name.toLocaleLowerCase('tr-TR').includes(q));
+    list = list.filter(c => (c.name + ' ' + effGroup(c)).toLocaleLowerCase('tr-TR').includes(q));
   }
-  return list;
+  return applySort(list);
 }
+const isGroupedView = () => grouped && activeCat === 'Tümü';
 
-function initials(name){
-  return name.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'TV';
-}
-
-function logoNode(ch, cls){
+/* ================= listeler: sol satırlar + sağ kartlar ================= */
+function logoBoxFor(ch, cls){
   const box = document.createElement('div'); box.className = cls;
+  box.style.setProperty('--gc', groupColor(effGroup(ch)));
   if (ch.logo){
     const img = document.createElement('img');
     img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = ch.logo;
@@ -290,154 +1222,513 @@ function logoNode(ch, cls){
   }
   return box;
 }
+function favButton(ch, cls){
+  const b = document.createElement('button');
+  const on = favSet(ch.media).has(ch.url);
+  b.className = cls + (on ? ' on' : '');
+  b.textContent = on ? '★' : '☆';
+  b.dataset.url = ch.url; b.dataset.media = ch.media;
+  b.setAttribute('aria-label', 'Favorilere ekle/çıkar');
+  b.onclick = e => { e.stopPropagation(); toggleFav(ch); };
+  return b;
+}
+function refreshFavButtons(ch){
+  $$('.ch-fav,.card-fav').forEach(b => {
+    if (b.dataset.url === ch.url && b.dataset.media === ch.media){
+      const on = favSet(ch.media).has(ch.url);
+      b.textContent = on ? '★' : '☆';
+      b.classList.toggle('on', on);
+    }
+  });
+  slots.forEach(s => { if (s.item && s.item.url === ch.url) updateSlotUI(s); });
+}
+function toggleFav(ch){
+  const m = ch.media || media;
+  const set = favStores[m];
+  if (set.has(ch.url)){ set.delete(ch.url); toast(ch.name + ' favorilerden çıkarıldı'); }
+  else { set.add(ch.url); toast('⭐ ' + ch.name + ' favorilere eklendi'); }
+  persistFavs(m);
+  refreshFavButtons(ch);
+  buildChips();
+  if (activeCat === 'Favoriler') render();
+}
+
+function makeCard(ch){
+  const card = document.createElement('article');
+  const g = effGroup(ch);
+  card.className = 'ch-card';
+  card.style.setProperty('--gc', groupColor(g));
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', ch.name);
+  card.dataset.key = ch.url;
+  card.dataset.media = ch.media;
+
+  const live = document.createElement('span');
+  live.className = 'card-live';
+  live.textContent = isRadioItem(ch) ? 'ÇALIYOR' : 'EKRANDA';
+
+  const name = document.createElement('div'); name.className = 'card-name'; name.textContent = ch.name;
+  const sub = document.createElement('div'); sub.className = 'card-sub';
+  sub.innerHTML = '<span class="gdot"></span><span>' + esc(g) + '</span>';
+  card.appendChild(logoBoxFor(ch, 'card-logo'));
+  card.appendChild(name);
+  card.appendChild(sub);
+  const watchEl = document.createElement('div');
+  watchEl.className = 'card-watch' + (watchSecOf(ch) > 0 ? '' : ' hidden');
+  watchEl.dataset.url = ch.url; watchEl.dataset.media = ch.media;
+  watchEl.textContent = watchSecOf(ch) > 0 ? '⏱ ' + fmtDur(watchSecOf(ch)) : '';
+  card.appendChild(watchEl);
+  if (!isRadioItem(ch)){
+    const ni = epgNow(ch);
+    const nowEl = document.createElement('div');
+    nowEl.className = 'card-now';
+    nowEl.dataset.role = 'cardnow';
+    nowEl.textContent = ni ? ni.p.title : '';
+    card.appendChild(nowEl);
+  }
+  const infoBtn = document.createElement('button');
+  infoBtn.className = 'card-info';
+  infoBtn.innerHTML = svgIcon('info');
+  infoBtn.title = 'Yayın bilgisi';
+  infoBtn.setAttribute('aria-label', ch.name + ' bilgisi');
+  infoBtn.onclick = e => { e.stopPropagation(); openInfoFor(ch); };
+  card.appendChild(infoBtn);
+  if (activeCat === 'Son İzlenen'){
+    const rm = document.createElement('button');
+    rm.className = 'card-remove';
+    rm.textContent = '×';
+    rm.title = 'Geçmişten çıkar';
+    rm.setAttribute('aria-label', ch.name + ' geçmişten çıkar');
+    rm.onclick = e => { e.stopPropagation(); removeRecent(ch); };
+    card.appendChild(rm);
+  }
+  const cornerBtn = document.createElement('button');
+  if (activeCat === 'Silinen'){
+    cornerBtn.className = 'card-restore';
+    cornerBtn.textContent = '↩';
+    cornerBtn.title = 'Geri yükle';
+    cornerBtn.setAttribute('aria-label', ch.name + ' geri yükle');
+    cornerBtn.onclick = e => { e.stopPropagation(); restoreItem(ch); };
+  } else {
+    cornerBtn.className = 'card-hide';
+    cornerBtn.innerHTML = svgIcon('trash');
+    cornerBtn.title = 'Sil (geçici kaldır)';
+    cornerBtn.setAttribute('aria-label', ch.name + ' geçici kaldır');
+    cornerBtn.onclick = e => { e.stopPropagation(); hideItem(ch); };
+  }
+  card.appendChild(cornerBtn);
+  const grpBtn = document.createElement('button');
+  grpBtn.className = 'card-group';
+  grpBtn.innerHTML = svgIcon('tag');
+  grpBtn.title = 'Grubu değiştir';
+  grpBtn.setAttribute('aria-label', ch.name + ' grubunu değiştir');
+  grpBtn.onclick = e => { e.stopPropagation(); showGroupMenu(ch); };
+  card.appendChild(grpBtn);
+  card.append(live, favButton(ch, 'card-fav'));
+  card.onclick = () => loadItem(ch);
+  card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); loadItem(ch); } };
+  return card;
+}
+
+function removeRecent(ch){
+  const m = ch.media || media;
+  recentStores[m] = recentStores[m].filter(u => u !== ch.url);
+  persistRecent(m);
+  buildChips();
+  render();
+  toast(ch.name + ' geçmişten çıkarıldı');
+}
+function clearRecent(){
+  recentStores[media] = [];
+  persistRecent(media);
+  buildChips();
+  render();
+  toast('Son izlenenler temizlendi');
+}
+function hideItem(ch){
+  const m = ch.media || media;
+  hiddenStores[m].add(ch.url);
+  persistHidden(m);
+  slots.forEach(s => { if (s.item && s.item.url === ch.url && s.item.media === m) clearSlot(s); });
+  if (m === 'radio' && bg.item && bg.item.url === ch.url) stopRadio();
+  buildChips(); render();
+  toast('⏸ ' + ch.name + ' Silinena alındı');
+}
+function restoreItem(ch){
+  const m = ch.media || media;
+  hiddenStores[m].delete(ch.url);
+  persistHidden(m);
+  buildChips(); render();
+  toast('↩ ' + ch.name + ' geri yüklendi');
+}
+function restoreAllHidden(){
+  hiddenStores[media].clear();
+  persistHidden(media);
+  buildChips(); render();
+  toast('↩ Gizlenen öğeler geri yüklendi');
+}
+function toggleHiddenLock(){
+  hiddenLocked = !hiddenLocked;
+  store.set('tv_hidden_locked', hiddenLocked ? '1' : '0');
+  buildChips(); render();
+  toast(hiddenLocked ? '🔒 Silinen kilitlendi' : '🔓 Silinen açıldı');
+}
+let customGroups = { tv:[], radio:[] };
+try { const cg = JSON.parse(store.get('tv_custom_groups', '{}')); if (cg && typeof cg === 'object'){ if (Array.isArray(cg.tv)) customGroups.tv = cg.tv.filter(g => typeof g === 'string'); if (Array.isArray(cg.radio)) customGroups.radio = cg.radio.filter(g => typeof g === 'string'); } } catch(e){}
+const persistCustomGroups = () => store.set('tv_custom_groups', JSON.stringify(customGroups));
+function addCustomGroup(m, name){
+  if (!name) return;
+  if (!customGroups[m].includes(name)){ customGroups[m].push(name); persistCustomGroups(); }
+}
+function mediaGroups(m){
+  const set = new Set(customGroups[m] || []);
+  getAll(m).forEach(c => set.add(effGroup(c)));
+  const order = m === 'radio' ? RADIO_GROUP_ORDER : TV_GROUP_ORDER;
+  return [...set].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || a.localeCompare(b, 'tr');
+  });
+}
+let groupMenuTarget = null;
+function showGroupMenu(ch){
+  const menu = $('#groupMenu');
+  if (!menu) return;
+  groupMenuTarget = ch || null;
+  const m = ch ? (ch.media || media) : media;
+  $('#gmTitle').textContent = ch ? (ch.name + ' — grup seç') : 'Yeni grup oluştur';
+  const list = $('#gmList');
+  list.innerHTML = '';
+  const counts = new Map();
+  getAll(m).forEach(c => { const g = effGroup(c); counts.set(g, (counts.get(g) || 0) + 1); });
+  const cur = ch ? effGroup(ch) : null;
+  mediaGroups(m).forEach(g => {
+    const b = document.createElement('button');
+    b.className = 'gm-item' + (g === cur ? ' current' : '');
+    b.style.setProperty('--gc', groupColor(g));
+    b.innerHTML = '<span class="gdot" style="background:' + groupColor(g) + '"></span>' + esc(groupEmoji(g) + ' ' + g) + '<span class="gm-count">' + (counts.get(g) || 0) + '</span>' + (g === cur ? '<span>✓</span>' : '');
+    b.onclick = () => {
+      if (ch) assignGroup(ch, g);
+      hideGroupMenu();
+    };
+    list.appendChild(b);
+  });
+  const defBtn = $('#gmDefault');
+  const hasOverride = ch && groupOverrides[ch.media || media] && groupOverrides[ch.media || media][ch.url];
+  defBtn.classList.toggle('hidden', !hasOverride);
+  defBtn.onclick = () => {
+    if (!ch) return;
+    const mm = ch.media || media;
+    if (groupOverrides[mm]) delete groupOverrides[mm][ch.url];
+    persistGroupOverrides();
+    afterGroupChange(ch);
+    hideGroupMenu();
+    toast('Grup varsayılana döndü');
+  };
+  menu.classList.remove('hidden');
+  const inp = $('#gmInput');
+  if (inp) inp.value = '';
+}
+function hideGroupMenu(){ const m = $('#groupMenu'); if (m) m.classList.add('hidden'); }
+function createGroupFromMenu(){
+  const inp = $('#gmInput');
+  const name = inp ? inp.value.trim().slice(0, 32) : '';
+  if (!name){ toast('Önce grup adı yazın'); return; }
+  const m = groupMenuTarget ? (groupMenuTarget.media || media) : media;
+  addCustomGroup(m, name);
+  if (groupMenuTarget) assignGroup(groupMenuTarget, name);
+  else { buildChips(); render(); toast('🏷️ "' + name + '" grubu oluşturuldu'); }
+  hideGroupMenu();
+}
+$('#gmClose').onclick = hideGroupMenu;
+$('#gmAdd').onclick = createGroupFromMenu;
+$('#gmInput').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); createGroupFromMenu(); } });
+$('#btnNewGroup').onclick = () => showGroupMenu(null);
+document.addEventListener('click', e => {
+  const menu = $('#groupMenu');
+  if (menu && !menu.classList.contains('hidden') && !e.target.closest('#groupMenu,.card-group,#btnNewGroup')) hideGroupMenu();
+});
+function loadItem(ch){
+  if (isRadioItem(ch)) startRadio(ch);
+  else loadTvItem(ch);
+}
+
+function refreshInuse(){
+  const tvUrls = new Set(slots.filter(s => s.item).map(s => s.item.url));
+  $$('.ch-card').forEach(r => {
+    const inUse = r.dataset.media === 'tv' ? tvUrls.has(r.dataset.key) : (bg.item && bg.item.url === r.dataset.key);
+    r.classList.toggle('inuse', !!inUse);
+  });
+}
+
+function render(){
+  const gridPanel = $('#gridPanel');
+  const gridScroll = gridPanel ? gridPanel.scrollTop : 0;
+
+  const list = getFiltered();
+  const isRadio = media === 'radio';
+  $('#gridTitle').textContent = isRadio ? 'Radyolar' : 'Kanallar';
+  $('#btnGrouped').textContent = list.length + (isRadio ? ' radyo' : ' kanal');
+  $('#emptyTitle').textContent = isRadio ? 'Radyo bulunamadı' : 'Kanal bulunamadı';
+  $('#gridEmpty').classList.toggle('hidden', list.length > 0);
+  const clearBtn = $('#btnClearRecent');
+  if (clearBtn) clearBtn.classList.toggle('hidden', activeCat !== 'Son İzlenen');
+  const inHiddenArea = activeCat === 'Silinen';
+  const lockBtn = $('#btnLockHidden'), restoreBtn = $('#btnRestoreAll'), lockedBox = $('#hiddenLocked');
+  if (lockBtn){ lockBtn.classList.toggle('hidden', !inHiddenArea); lockBtn.textContent = hiddenLocked ? '🔓 Kilidi aç' : '🔒 Kilitle'; }
+  if (restoreBtn) restoreBtn.classList.toggle('hidden', !(inHiddenArea && !hiddenLocked && list.length));
+  if (lockedBox) lockedBox.classList.toggle('hidden', !(inHiddenArea && hiddenLocked));
+  $('#searchInput').placeholder = isRadio ? 'Radyo ara' : 'Kanal ara';
+  updateLoading();
+
+  const tileGrid = $('#tileGrid');
+  tileGrid.innerHTML = '';
+  tileGrid.classList.toggle('flat', !(isGroupedView() && list.length));
+  const frag = document.createDocumentFragment();
+
+  if (!(inHiddenArea && hiddenLocked) && isGroupedView() && list.length){
+    const byGroup = new Map();
+    list.forEach(ch => {
+      const g = effGroup(ch);
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g).push(ch);
+    });
+    const order = groupOrder();
+    const groups = [...byGroup.keys()].sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'tr');
+    });
+    groups.forEach(g => {
+      const items = byGroup.get(g);
+      const key = media + ':' + g;
+      const isClosed = collapsed.has(key);
+      const sec = document.createElement('section');
+      sec.className = 'group' + (isClosed ? ' closed' : '');
+      sec.style.setProperty('--gc', groupColor(g));
+      sec.dataset.group = g;
+      const head = document.createElement('button');
+      head.className = 'group-head';
+      head.setAttribute('aria-expanded', isClosed ? 'false' : 'true');
+      head.innerHTML = '<span class="group-emoji">' + groupEmoji(g) + '</span><span class="gdot"></span><span class="group-name">' + esc(g) + '</span><span class="group-count">' + items.length + '</span><span class="spacer"></span><svg class="ic group-chev"><use href="#i-chev-d"/></svg>';
+      head.onclick = () => {
+        if (collapsed.has(key)) collapsed.delete(key); else collapsed.add(key);
+        persistCollapsed();
+        sec.classList.toggle('closed');
+        head.setAttribute('aria-expanded', collapsed.has(key) ? 'false' : 'true');
+        syncExpandBtn();
+      };
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'group-body';
+      items.forEach(ch => bodyEl.appendChild(makeCard(ch)));
+      sec.append(head, bodyEl);
+      frag.appendChild(sec);
+    });
+  } else if (!(inHiddenArea && hiddenLocked)) {
+    list.forEach(ch => frag.appendChild(makeCard(ch)));
+  }
+  tileGrid.appendChild(frag);
+
+  if (gridPanel) gridPanel.scrollTop = gridScroll;
+
+  syncNav(); syncMediaTabs(); syncToolbar(); syncStageCats();
+  refreshInuse();
+}
+
+function syncToolbar(){
+  $('#btnGrouped').setAttribute('aria-pressed', grouped ? 'true' : 'false');
+  $('#btnExpandAll').classList.toggle('hidden', !isGroupedView());
+  syncExpandBtn();
+}
+function syncExpandBtn(){
+  if (!isGroupedView()) return;
+  const visibleGroups = $$('.group').map(el => media + ':' + el.dataset.group);
+  const anyClosed = visibleGroups.some(k => collapsed.has(k));
+  const eb = $('#btnExpandAll');
+  eb.innerHTML = svgIcon(anyClosed ? 'chevs-u' : 'chevs-d');
+  eb.classList.toggle('is-expand', anyClosed);
+  eb.classList.toggle('is-collapse', !anyClosed);
+  eb.title = anyClosed ? 'Tüm grupları aç' : 'Tüm grupları kapat';
+}
+$('#btnGrouped').onclick = () => {
+  grouped = !grouped;
+  store.set('tv_grouped', grouped ? '1' : '0');
+  render();
+};
+$('#btnClearRecent').onclick = clearRecent;
+$('#btnRestoreAll').onclick = restoreAllHidden;
+$('#btnLockHidden').onclick = toggleHiddenLock;
+$('#btnUnlockHidden').onclick = () => { if (hiddenLocked) toggleHiddenLock(); };
+$('#btnExpandAll').onclick = () => {
+  const groups = $$('.group').map(el => el.dataset.group);
+  const anyClosed = groups.some(g => collapsed.has(media + ':' + g));
+  groups.forEach(g => {
+    const k = media + ':' + g;
+    if (anyClosed) collapsed.delete(k); else collapsed.add(k);
+  });
+  persistCollapsed();
+  render();
+  toast(anyClosed ? 'Tüm gruplar açıldı' : 'Tüm gruplar kapatıldı');
+};
 
 function buildChips(){
-  const cats = new Set(['Tümü', 'Favoriler', 'Son İzlenen']);
-  channels.forEach(c => cats.add(trGroup(c.group)));
-  const ordered = [...cats].filter(c => ['Tümü','Favoriler','Son İzlenen'].includes(c));
-  const groups = [...cats].filter(c => !ordered.includes(c));
-  groups.sort((a, b) => {
-    const ia = GROUP_ORDER.indexOf(a), ib = GROUP_ORDER.indexOf(b);
+  const all = getAll();
+  const hidAll = hiddenSet();
+  const allVis = all.filter(c => !hidAll.has(c.url));
+  const counts = new Map();
+  allVis.forEach(c => { const g = effGroup(c); counts.set(g, (counts.get(g) || 0) + 1); });
+  const order = groupOrder();
+  (customGroups[media] || []).forEach(g => { if (!counts.has(g)) counts.set(g, 0); });
+  const groups = [...counts.keys()].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'tr');
   });
-  const bar = $('#categoryBar'); bar.innerHTML = '';
-  [...ordered, ...groups].forEach(cat => {
+  const defs = [
+    { label:'Tümü', count: allVis.length, color:'#e50914' },
+    /* Favoriler / Son İzlenen / Silinen: sahne satırının solundaki düğmelerden seçilir */
+    ...groups.map(g => ({ label:g, count:counts.get(g), color:groupColor(g) }))
+  ];
+  const bar = $('#categoryBar'); bar.innerHTML = ''; syncStageCats();
+  defs.forEach(def => {
     const b = document.createElement('button');
-    b.className = 'chip' + (cat === activeCat ? ' active' : '');
-    b.textContent = cat;
-    b.onclick = () => { activeCat = cat; syncNav(); buildChips(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    b.className = 'chip' + (def.label === activeCat ? ' active' : '');
+    b.style.setProperty('--gc', def.color);
+    b.innerHTML = '<span class="cdot"></span>' + esc(def.label) + ' <span class="ccount">' + def.count + '</span>';
+    b.onclick = () => {
+      activeCat = def.label;
+      buildChips(); render();
+      const gp0 = $('#gridPanel'); if (gp0) gp0.scrollTo({ top: 0 });
+    };
     bar.appendChild(b);
   });
 }
 
-function markActiveRows(){
-  const key = current && isPlaying ? current.url : '';
-  $$('.ch-row').forEach(row => row.classList.toggle('playing', !!key && row.dataset.key === key));
+(function initChipsNav(){
+  const chipsEl = $('#categoryBar');
+  if (!chipsEl) return;
+  const prev = $('#btnChipsPrev'), next = $('#btnChipsNext');
+  const upd = () => {
+    if (prev) prev.disabled = chipsEl.scrollLeft <= 2;
+    if (next) next.disabled = chipsEl.scrollLeft >= chipsEl.scrollWidth - chipsEl.clientWidth - 2;
+  };
+  if (prev) prev.onclick = () => chipsEl.scrollBy({ left: -280, behavior: 'smooth' });
+  if (next) next.onclick = () => chipsEl.scrollBy({ left: 280, behavior: 'smooth' });
+  chipsEl.addEventListener('scroll', upd, { passive: true });
+  chipsEl.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) chipsEl.scrollLeft += e.deltaY; }, { passive: true });
+  setTimeout(upd, 300);
+})();
+function syncStageCats(){
+  $$('.stage-cat').forEach(b => b.classList.toggle('active', b.dataset.stagecat === activeCat));
+  const all = getAll();
+  const hid = hiddenSet();
+  const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+  set('#catFavCount', all.filter(c => favSet().has(c.url) && !hid.has(c.url)).length);
+  set('#catRecentCount', recentArr().filter(u => all.some(c => c.url === u && !hid.has(c.url))).length);
+  set('#catHiddenCount', hid.size);
+  const lk = $('#catHiddenLock');
+  if (lk) lk.textContent = hiddenLocked ? ' 🔒' : '';
 }
-
-function render(){
-  const list = getFiltered();
-  $('#sectionTitle').textContent = activeCat === 'Tümü' ? 'Canlı TV' : activeCat;
-  $('#sectionSub').textContent = channels.length + ' kanal • ' + (activeCat === 'Tümü' ? 'Türkiye' : activeCat);
-  $('#countText').textContent = list.length + ' kanal';
-  $('#emptyState').classList.toggle('hidden', list.length > 0);
-  const grid = $('#channelGrid');
-  grid.innerHTML = '';
-  const frag = document.createDocumentFragment();
-
-  list.forEach(ch => {
-    const row = document.createElement('article');
-    const playing = current && current.url === ch.url && isPlaying;
-    row.className = 'ch-row' + (playing ? ' playing' : '');
-    row.tabIndex = 0;
-    row.setAttribute('role', 'button');
-    row.setAttribute('aria-label', ch.name + ' kanalını oynat');
-
-    row.appendChild(logoNode(ch, 'ch-logo'));
-
-    const meta = document.createElement('div'); meta.className = 'ch-meta';
-    const name = document.createElement('div'); name.className = 'ch-name'; name.textContent = ch.name;
-    const sub = document.createElement('div'); sub.className = 'ch-sub';
-    const ni = epgNow(ch);
-    sub.innerHTML = '<span class="ch-now" data-role="now">' + (ni ? esc(ni.p.title) : '● Canlı yayın') + '</span><span class="dot"></span><span data-role="time">' + (ni ? esc(fmtRange(ni.p)) : esc(trGroup(ch.group))) + '</span>';
-    meta.append(name, sub);
-
-    const fav = document.createElement('button');
-    fav.className = 'ch-fav' + (favs.has(ch.url) ? ' on' : '');
-    fav.textContent = favs.has(ch.url) ? '★' : '☆';
-    fav.setAttribute('aria-label', 'Favorilere ekle');
-    fav.onclick = e => { e.stopPropagation(); toggleFav(ch); };
-
-    const play = document.createElement('span'); play.className = 'ch-play'; play.textContent = '▶';
-    const track = document.createElement('span'); track.className = 'ch-track';
-    const line = document.createElement('span'); line.className = 'ch-line';
-    line.style.width = ni ? ni.pct.toFixed(1) + '%' : '100%';
-    row.dataset.key = ch.url;
-
-    row.append(meta, fav, play, track, line);
-    row.onclick = () => playChannel(ch);
-    row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); playChannel(ch); } };
-    frag.appendChild(row);
-  });
-  grid.appendChild(frag);
-  syncNav();
-}
-
+$$('.stage-cat').forEach(b => b.onclick = () => {
+  activeCat = b.dataset.stagecat;
+  buildChips(); render();
+});
 function syncNav(){
   $$('[data-nav]').forEach(b => {
     const n = b.dataset.nav;
-    const active = (n === 'all' && activeCat === 'Tümü') || (n === 'fav' && activeCat === 'Favoriler') || (n === 'recent' && activeCat === 'Son İzlenen');
+    let active = false;
+    if (n === 'all') active = media === 'tv' && activeCat === 'Tümü';
+    else if (n === 'radio') active = media === 'radio' && activeCat === 'Tümü';
+    else if (n === 'fav') active = activeCat === 'Favoriler';
+    else if (n === 'recent') active = activeCat === 'Son İzlenen';
+    else if (n === 'guide') active = !$('#guidePanel').classList.contains('hidden');
     b.classList.toggle('active', active);
   });
 }
-
-function toggleFav(ch){
-  if (favs.has(ch.url)){ favs.delete(ch.url); toast(ch.name + ' favorilerden çıkarıldı'); }
-  else { favs.add(ch.url); toast('⭐ ' + ch.name + ' favorilere eklendi'); }
-  store.set('tv_favs', JSON.stringify([...favs]));
-  render(); updateFavBtn();
+function syncMediaTabs(){
+  $$('.media-tab').forEach(b => {
+    const active = b.dataset.media === media;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
 }
 
-/* ================= poster & meta ================= */
-function setCurrent(ch, autoplay){
-  current = ch;
-  updateMeta();
-  if (!autoplay) showPoster();
-}
-function showPoster(){
-  const poster = $('#poster');
-  poster.classList.remove('hidden');
-  overlay.classList.add('idle');
-  const box = $('#posterLogo');
-  if (current){
-    box.innerHTML = '';
-    box.classList.toggle('has-img', !!current.logo);
-    if (current.logo){ const img = document.createElement('img'); img.src = current.logo; img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => { box.innerHTML = '<span class="logo-tv">TV</span><span class="logo-izle">İZLE</span>'; }; box.appendChild(img); }
-    else box.innerHTML = '<span class="logo-tv">TV</span><span class="logo-izle">İZLE</span>';
-    $('#posterPlay').innerHTML = svgIcon('play');
-  $('#posterTitle').textContent = current.name;
-    const ni = epgNow(current);
-    $('#posterSub').textContent = trGroup(current.group) + ' • Canlı yayın';
-    $('#posterHint').textContent = ni ? ni.p.title + ' • ' + fmtRange(ni.p) : 'Oynamak için ▶';
-  } else {
-    box.classList.remove('has-img');
-    box.innerHTML = '<span class="logo-tv">TV</span><span class="logo-izle">İZLE</span>';
-    $('#posterTitle').textContent = 'Canlı TV';
-    $('#posterSub').textContent = 'İzlemek istediğin kanalı seç';
-    $('#posterHint').textContent = channels.length + ' kanal • canlı yayın';
+/* ================= medya değişimi ================= */
+function switchMedia(m){
+  if (media === m){
+    activeCat = 'Tümü';
+    buildChips(); render();
+    return;
   }
+  media = m;
+  activeCat = 'Tümü';
+  query = ''; $('#searchInput').value = ''; $('#clearSearch').classList.add('hidden');
+  const radioMode = m === 'radio';
+  stageEl.classList.toggle('hidden', radioMode);
+  $('#radioStage').classList.toggle('hidden', !radioMode);
+  const toolbar = document.querySelector('.stage-toolbar');
+  if (toolbar) toolbar.classList.toggle('hidden', radioMode);
+  if (radioMode) suspendTvSlots();
+  else resumeTvSlots();
+  updateRadioStage();
+  buildChips(); render(); syncMediaTabs(); syncNav();
+  
+  const gp = $('#gridPanel'); if (gp) gp.scrollTop = 0;
+  selectSlot(activeSlot);
 }
-function updateMeta(){
-  if (!current) return;
-  $('#ovName').textContent = current.name;
-  $('#ovGroup').textContent = '• ' + trGroup(current.group);
-  const ni = epgNow(current);
-  $('#ovProgram').textContent = ni ? ni.p.title + ' • ' + fmtRange(ni.p) : '';
-  const logo = $('#ovLogo');
-  if (current.logo){ logo.src = current.logo; logo.classList.remove('hidden'); logo.onerror = () => logo.classList.add('hidden'); }
-  else logo.classList.add('hidden');
-  updateFavBtn();
-  updateInfo();
-}
-function updateFavBtn(){ if (current) $('#btnFavNow').textContent = favs.has(current.url) ? '★' : '☆'; }
+$$('.media-tab').forEach(b => b.onclick = () => switchMedia(b.dataset.media));
 
-function updateInfo(){
-  if (!current) return;
-  $('#infoName').textContent = current.name;
-  const cat = trGroup(current.group);
+/* ================= adım (önceki/sonraki) ================= */
+function step(dir){
+  if (media === 'radio'){
+    const filtered = getFiltered();
+    const base = filtered.length ? filtered : radios;
+    if (!base.length) return;
+    const i = base.findIndex(c => bg.item && c.url === bg.item.url);
+    const next = i < 0 ? (dir > 0 ? base[0] : base[base.length - 1]) : base[(i + dir + base.length) % base.length];
+    if (next) startRadio(next);
+    return;
+  }
+  const slot = slots[activeSlot];
+  stepSlot(slot, dir);
+}
+
+/* ================= bilgi sayfası ================= */
+function itemIsPlaying(ch){
+  if (!ch) return false;
+  if (isRadioItem(ch)) return !!bg.item && bg.item.url === ch.url && bg.playing;
+  return slots.some(s => s.item && s.item.url === ch.url && s.playing);
+}
+function itemInUse(ch){
+  if (!ch) return false;
+  if (isRadioItem(ch)) return !!bg.item && bg.item.url === ch.url;
+  return slots.some(s => s.item && s.item.url === ch.url);
+}
+function updateInfoSheet(ch){
+  if (!ch) return;
+  infoCh = ch;
+  $('#infoName').textContent = ch.name;
+  const cat = effGroup(ch);
   $('#infoCat').textContent = cat;
   $('#infoCat2').textContent = cat;
-  updateInfoEpg();
-  $('#infoStatus').textContent = isPlaying ? 'Oynatılıyor' : 'Yayın hazır';
-  $('#infoEngine').textContent = (window.Hls && Hls.isSupported()) ? 'HLS.js' : 'Tarayıcı (native HLS)';
+  const dot = $('#infoDot');
+  dot.style.setProperty('--gc', groupColor(cat));
+  dot.style.background = groupColor(cat);
+  $('#infoType').textContent = isRadioItem(ch) ? '📻 Radyo' : '📺 TV kanalı';
+  $('#infoSource').textContent = isRadioItem(ch) ? 'Radio Browser (doğrulanmış yayın)' : (store.get('tv_custom_m3u','') ? 'Kendi M3U listeniz' : 'iptv-org (doğrulanmış yayın)');
+  $('#infoStatus').textContent = itemIsPlaying(ch) ? 'Oynatılıyor' : (itemInUse(ch) ? 'Ekranda (duraklatıldı)' : 'Yayın hazır');
+  $('#infoEngine').textContent = isRadioItem(ch) && !isHlsSrc(ch.url) ? 'Tarayıcı (audio)' : ((window.Hls && Hls.isSupported()) ? 'HLS.js' : 'Tarayıcı (native HLS)');
+  const iw = $('#infoWatch'); if (iw) iw.textContent = watchSecOf(ch) > 0 ? fmtDur(watchSecOf(ch)) : '—';
   const box = $('#infoLogo'); box.innerHTML = '';
-  if (current.logo){ const img = document.createElement('img'); img.src = current.logo; img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => { box.textContent = initials(current.name); }; box.appendChild(img); }
-  else box.textContent = initials(current.name);
+  if (ch.logo){ const img = document.createElement('img'); img.src = ch.logo; img.alt = ''; img.referrerPolicy = 'no-referrer'; img.onerror = () => { box.textContent = initials(ch.name); }; box.appendChild(img); }
+  else box.textContent = initials(ch.name);
+  $('#infoEpg').classList.toggle('hidden', isRadioItem(ch));
+  $('#btnOpenGuide').classList.toggle('hidden', isRadioItem(ch));
+  $('#infoHint').textContent = isRadioItem(ch) ? 'Bu radyo için program rehberi yoktur. Yayın adresini kopyalayıp başka oynatıcıda kullanabilirsiniz.' : 'Yayın durumu ve program bilgisi.';
+  buildGroupOptions(ch);
+  updateInfoEpg(ch);
 }
-
-function updateInfoEpg(){
-  if (!current) return;
-  const ni = epgNow(current);
+function updateInfoEpg(ch){
+  ch = ch || infoCh; if (!ch) return;
+  const ni = epgNow(ch);
   const nowEl = $('#infoNow'), nowTime = $('#infoNowTime'), nextEl = $('#infoNext'), nextTime = $('#infoNextTime');
   if (!nowEl) return;
   nowEl.textContent = ni ? ni.p.title : '—';
@@ -445,331 +1736,104 @@ function updateInfoEpg(){
   nextEl.textContent = ni && ni.next ? ni.next.title : '—';
   nextTime.textContent = ni && ni.next ? fmtRange(ni.next) : '';
 }
-
-/* ================= oynatma ================= */
-
-function destroyHls(){
-  if (hls){ try { hls.destroy(); } catch(e){} hls = null; }
-  try {
-    video.pause();
-    if (video.getAttribute('src')){
-      video.removeAttribute('src');
-      video.load();
-    }
-  } catch(e){}
-  try { delete video.dataset.native; } catch(e){}
-}
-
-function channelSources(ch){
-  return [ch.url, ...(Array.isArray(ch.urls) ? ch.urls : [])]
-    .filter((u, i, a) => typeof u === 'string' && u && a.indexOf(u) === i);
-}
-
-function playChannel(ch){
-  current = ch;
-  updateMeta();
-  hlsLevels = [];
-  sourceList = channelSources(ch);
-  sourceIdx = 0;
-  sourceTries = 0;
-  $('#poster').classList.add('hidden');
-  $('#pError').classList.add('hidden');
-  buffering.classList.remove('hidden');
-  overlay.classList.remove('idle');
-  showControls();
-  markActiveRows();
-  attachSource(sourceList[0]);
-  if (optHistory()){
-    recent = [ch.url, ...recent.filter(u => u !== ch.url)];
-    store.set('tv_recent', JSON.stringify(recent.slice(0, 30)));
-  }
-  if ('mediaSession' in navigator){
-    try { navigator.mediaSession.metadata = new MediaMetadata({ title: ch.name, artist: 'Tvizle • Canlı TV', artwork: ch.logo ? [{ src: ch.logo }] : [] }); } catch(e){}
-  }
-}
-
-function tryNextSource(){
-  if (!optProxy()) return false;
-  if (sourceIdx + 1 >= sourceList.length) return false;
-  sourceIdx++;
-  sourceTries = 0;
-  toast('Yedek kaynak deneniyor… (' + (sourceIdx + 1) + '/' + sourceList.length + ')');
-  attachSource(sourceList[sourceIdx]);
-  return true;
-}
-
-function retrySameSource(){
-  if (!sourceList.length) return false;
-  if (sourceTries >= 1) return false;
-  sourceTries++;
-  toast('Yayın yeniden deneniyor…');
-  attachSource(sourceList[sourceIdx]);
-  return true;
-}
-
-function attachSource(src){
-  destroyHls();
-  isPlaying = false; updatePlayUI();
-  buffering.classList.remove('hidden');
-  $('#pError').classList.add('hidden');
-  $('#btnQuality').classList.add('hidden');
-  if (!src){ failStream(); return; }
-
-  if (window.Hls && Hls.isSupported()){
-    let mediaRecovered = false;
-    hls = new Hls({
-      enableWorker: true, lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 24,
-      manifestLoadingTimeOut: 20000, manifestLoadingMaxRetry: 1,
-      levelLoadingTimeOut: 20000, levelLoadingMaxRetry: 1,
-      fragLoadingTimeOut: 30000, fragLoadingMaxRetry: 1
-    });
-    hls.loadSource(src);
-    hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => {
-      hlsLevels = hls.levels.map((l, i) => ({ i, h: l.height, bitrate: l.bitrate }));
-      updateQualityLabel();
-      $('#btnQuality').classList.remove('hidden');
-      video.play().catch(() => {});
-    });
-    hls.on(Hls.Events.LEVEL_SWITCHED, updateQualityLabel);
-    hls.on(Hls.Events.ERROR, (evt, data) => {
-      if (!data.fatal) return;
-      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !mediaRecovered){
-        mediaRecovered = true;
-        try { hls.recoverMediaError(); return; } catch(e){}
-      }
-      if (data.details === 'manifestIncompatibleCodecsError'){
-        if (tryNextSource()) return;
-        failStream('Bu tarayıcı yayının video biçimini (codec) desteklemiyor. Chrome, Edge veya Safari’nin güncel sürümünü kullanın.');
-        return;
-      }
-      const isMedia = data.type === Hls.ErrorTypes.MEDIA_ERROR;
-      if (isMedia && retrySameSource()) return;
-      if (tryNextSource()) return;
-      if (retrySameSource()) return;
-      failStream();
-    });
-  } else if (video.canPlayType('application/vnd.apple.mpegurl')){
-    video.dataset.native = '1';
-    video.src = src;
-    video.play().catch(() => {});
-  } else {
-    failStream('Bu tarayıcı canlı yayını desteklemiyor. Chrome, Edge veya Safari’nin güncel sürümünü kullanın.');
-  }
-}
-
-function failStream(customMsg){
-  isPlaying = false; updatePlayUI();
-  buffering.classList.add('hidden');
-  overlay.classList.remove('idle');
-  $('#pErrorTitle').textContent = 'Yayın açılamadı';
-  $('#pErrorMessage').textContent = customMsg || 'Kanal şu an yayında olmayabilir veya bölgenizde kısıtlı olabilir. Tekrar deneyin ya da sonraki kanala geçin.';
-  $('#pError').classList.remove('hidden');
-  updateInfo();
-}
-
-function togglePlay(){
-  if (!current){ showPoster(); return; }
-  if (!video.src && !hls){ playChannel(current); return; }
-  if (video.paused) video.play().catch(() => failStream());
-  else video.pause();
-}
-
-const svgIcon = name => '<svg class="ic"><use href="#i-' + name + '"/></svg>';
-function updatePlayUI(){
-  const icon = svgIcon(isPlaying ? 'pause' : 'play');
-  $('#playIcon').innerHTML = icon;
-  $('#playIconSmall').innerHTML = icon;
-  $('#btnPlayBig').classList.toggle('playing', isPlaying);
-  $('#btnPlayBig').setAttribute('aria-label', isPlaying ? 'Duraklat' : 'Oynat');
-  updateInfo();
-}
-
-/* ================= kontroller ================= */
-function showControls(){
-  overlay.classList.remove('idle');
-  clearTimeout(controlsTimer);
-  if (isPlaying && $('#qualityMenu').classList.contains('hidden')){
-    controlsTimer = setTimeout(() => { if (isPlaying) overlay.classList.add('idle'); }, 3400);
-  }
-}
-function toggleControls(){
-  if (overlay.classList.contains('idle')) showControls();
-  else { overlay.classList.add('idle'); clearTimeout(controlsTimer); }
-}
-
-function toggleFullscreen(){
-  if (document.fullscreenElement){ document.exitFullscreen(); return; }
-  if (player.requestFullscreen) player.requestFullscreen().catch(() => {});
-  else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
-  else toast('Tam ekran desteklenmiyor');
-}
-async function togglePip(){
-  try {
-    if (document.pictureInPictureElement) await document.exitPictureInPicture();
-    else if (video.requestPictureInPicture) await video.requestPictureInPicture();
-    else toast('Bu cihazda resim içinde resim yok');
-  } catch(e){ toast('PiP başlatılamadı'); }
-}
-function toggleMute(){ video.muted = !video.muted; }
-function updateVolumeUI(){
-  const muted = video.muted || video.volume === 0;
-  $('#btnMute').innerHTML = svgIcon(muted ? 'mute' : 'volume');
-  $('#volSlider').value = video.muted ? 0 : video.volume;
-}
-
-/* ================= kalite ================= */
-function updateQualityLabel(){
-  if (!hls || !hlsLevels.length){ $('#qualityLabel').textContent = 'Otomatik'; return; }
-  if (hls.autoLevelEnabled || hls.currentLevel === -1){ $('#qualityLabel').textContent = 'Otomatik'; return; }
-  const lvl = hlsLevels.find(l => l.i === hls.currentLevel);
-  $('#qualityLabel').textContent = lvl ? (lvl.h ? lvl.h + 'p' : Math.round(lvl.bitrate / 1000) + 'k') : 'Otomatik';
-}
-function buildQualityMenu(){
-  const list = $('#qualityList'); list.innerHTML = '';
-  const auto = document.createElement('button');
-  auto.className = 'qm-item' + (!hls || hls.autoLevelEnabled || hls.currentLevel === -1 ? ' active' : '');
-  auto.innerHTML = '<span>Otomatik</span><small>Bağlantıya göre</small>';
-  auto.onclick = () => { if (hls) hls.currentLevel = -1; updateQualityLabel(); buildQualityMenu(); $('#qualityMenu').classList.add('hidden'); showControls(); };
-  list.appendChild(auto);
-  [...hlsLevels].sort((a, b) => (b.h || 0) - (a.h || 0) || b.bitrate - a.bitrate).forEach(l => {
-    const b = document.createElement('button');
-    b.className = 'qm-item' + (hls && hls.currentLevel === l.i ? ' active' : '');
-    b.innerHTML = '<span>' + (l.h ? l.h + 'p' : Math.round(l.bitrate / 1000) + 'k') + '</span><small>' + Math.round(l.bitrate / 1000) + ' kbps</small>';
-    b.onclick = () => { if (hls) hls.currentLevel = l.i; updateQualityLabel(); buildQualityMenu(); $('#qualityMenu').classList.add('hidden'); showControls(); };
-    list.appendChild(b);
+function buildGroupOptions(ch){
+  const sel = $('#infoGroupSel');
+  if (!sel || !ch) return;
+  const m = ch.media || media;
+  const order = groupOrder();
+  const present = new Set(getAll(m).map(c => effGroup(c)));
+  const orig = trGroup(ch.group);
+  const cur = effGroup(ch);
+  const groups = [...present].filter(g => g !== orig).sort((x, y) => {
+    const ix = order.indexOf(x), iy = order.indexOf(y);
+    return ((ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy)) || x.localeCompare(y, 'tr');
   });
+  sel.innerHTML = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = orig + ' (varsayılan)'; sel.appendChild(o0);
+  groups.forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = groupEmoji(g) + ' ' + g; sel.appendChild(o); });
+  const oN = document.createElement('option'); oN.value = '__new__'; oN.textContent = '+ Yeni grup oluştur…'; sel.appendChild(oN);
+  sel.value = (groupOverrides[m] && groupOverrides[m][ch.url]) ? cur : '';
 }
-
-/* ================= olaylar ================= */
-video.addEventListener('playing', () => {
-  isPlaying = true; buffering.classList.add('hidden');
-  $('#poster').classList.add('hidden'); $('#pError').classList.add('hidden');
-  updatePlayUI(); showControls(); markActiveRows();
-  if (!wakeLock && navigator.wakeLock){ navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {}); }
-});
-video.addEventListener('pause', () => {
-  isPlaying = false; updatePlayUI(); markActiveRows(); clearTimeout(controlsTimer); overlay.classList.remove('idle');
-  if (wakeLock){ try { wakeLock.release(); } catch(e){} wakeLock = null; }
-});
-video.addEventListener('waiting', () => { if (current) buffering.classList.remove('hidden'); });
-video.addEventListener('canplay', () => buffering.classList.add('hidden'));
-video.addEventListener('volumechange', updateVolumeUI);
-video.addEventListener('error', () => {
-  if (!current) return;
-  if (!hls && !video.getAttribute('src')) return;
-  if (retrySameSource()) return;
-  if (tryNextSource()) return;
-  failStream();
-});
-video.addEventListener('dblclick', toggleFullscreen);
-video.addEventListener('click', () => { if (!isPlaying) togglePlay(); else toggleControls(); });
-
-$('#pOverlay').addEventListener('click', e => {
-  if (e.target.closest('button,input,.quality-menu')) return;
-  toggleControls();
-});
-player.addEventListener('mousemove', showControls);
-player.addEventListener('touchstart', showControls, { passive: true });
-
-$('#posterPlay').onclick = () => { if (current) playChannel(current); else if (channels[0]) playChannel(channels[0]); };
-$('#btnPlay').onclick = togglePlay;
-$('#btnPlayBig').onclick = togglePlay;
-$('#btnMute').onclick = toggleMute;
-$('#volSlider').oninput = e => { video.volume = Number(e.target.value); video.muted = Number(e.target.value) === 0; };
-$('#btnFullscreen').onclick = toggleFullscreen;
-$('#btnPip').onclick = togglePip;
-$('#btnClosePlayer').onclick = () => {
-  destroyHls(); video.pause(); video.removeAttribute('src'); video.load(); sourceList = []; sourceIdx = 0;
-  isPlaying = false; buffering.classList.add('hidden'); $('#pError').classList.add('hidden');
-  updatePlayUI(); overlay.classList.add('idle'); showPoster(); render();
-};
-$('#btnFavNow').onclick = () => current && toggleFav(current);
-$('#btnPrev').onclick = () => step(-1);
-$('#btnNext').onclick = () => step(1);
-$('#btnRetry').onclick = () => current && playChannel(current);
-$('#btnErrorNext').onclick = () => step(1);
-
-function step(dir){
-  const base = getFiltered().length ? getFiltered() : channels;
-  if (!base.length) return;
-  const i = base.findIndex(c => current && c.url === current.url);
-  playChannel(base[(i + dir + base.length) % base.length]);
+function afterGroupChange(ch){
+  buildChips(); render();
+  slots.forEach(s => { if (s.item && s.item.url === ch.url) updateTileMeta(s); });
+  if (bg.item && bg.item.url === ch.url) updateBgUI();
+  updateInfoSheet(ch);
 }
-
-$('#btnQuality').onclick = e => {
-  e.stopPropagation();
-  if (!hls || !hlsLevels.length){ toast('Bu yayın için kalite seçeneği yok'); return; }
-  const menu = $('#qualityMenu');
-  if (menu.classList.contains('hidden')){ buildQualityMenu(); menu.classList.remove('hidden'); clearTimeout(controlsTimer); }
-  else menu.classList.add('hidden');
-  showControls();
+function assignGroup(ch, g){
+  const m = ch.media || media;
+  addCustomGroup(m, g);
+  groupOverrides[m] = groupOverrides[m] || {};
+  groupOverrides[m][ch.url] = g;
+  persistGroupOverrides();
+  afterGroupChange(ch);
+  toast('🏷️ ' + ch.name + ' → ' + g);
+}
+$('#infoGroupSel').onchange = e => {
+  const ch = infoCh; if (!ch) return;
+  const v = e.target.value;
+  const m = ch.media || media;
+  if (v === '__new__'){
+    const name = window.prompt('Yeni grup adı:');
+    if (!name || !name.trim()){ buildGroupOptions(ch); return; }
+    assignGroup(ch, name.trim().slice(0, 32));
+  } else if (v === ''){
+    if (groupOverrides[m]) delete groupOverrides[m][ch.url];
+    persistGroupOverrides();
+    afterGroupChange(ch);
+    toast('Grup varsayılana döndü');
+  } else assignGroup(ch, v);
 };
-
-document.addEventListener('fullscreenchange', () => {
-  const fs = !!document.fullscreenElement;
-  $('#btnFullscreen').innerHTML = svgIcon(fs ? 'exit-full' : 'full');
-  $('#btnFullscreen').setAttribute('aria-label', fs ? 'Tam ekrandan çık' : 'Tam ekran');
-});
-document.addEventListener('keydown', e => {
-  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
-  else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
-  else if (e.key === 'm' || e.key === 'M') toggleMute();
-  else if (e.key === 'ArrowRight') step(1);
-  else if (e.key === 'ArrowLeft') step(-1);
-});
-
-/* ================= arama & gezinme ================= */
-$('#searchInput').addEventListener('input', e => {
-  query = e.target.value.trim();
-  $('#clearSearch').classList.toggle('hidden', !query);
-  render();
-});
-$('#clearSearch').onclick = () => { $('#searchInput').value = ''; query = ''; $('#clearSearch').classList.add('hidden'); render(); };
-$('#brandHome').onclick = e => { e.preventDefault(); goHome(); };
-$('#brandHomeMobile').onclick = e => { e.preventDefault(); goHome(); };
-function goHome(){ activeCat = 'Tümü'; buildChips(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-
-$$('[data-nav]').forEach(btn => btn.onclick = () => {
-  const n = btn.dataset.nav;
-  if (n === 'settings'){ openSettings(); return; }
-  if (n === 'guide'){ openGuide(); return; }
-  activeCat = n === 'fav' ? 'Favoriler' : n === 'recent' ? 'Son İzlenen' : 'Tümü';
-  buildChips(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
-});
-$('#btnTopFav').onclick = () => { activeCat = 'Favoriler'; buildChips(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-$('#btnResetFilters').onclick = () => { query = ''; $('#searchInput').value = ''; activeCat = 'Tümü'; buildChips(); render(); };
-$('#btnRetryList').onclick = () => loadChannels(true);
-$('#btnGrid').onclick = () => {
-  document.body.classList.toggle('grid-mode');
-  const on = document.body.classList.contains('grid-mode');
-  $('#btnGrid').innerHTML = svgIcon(on ? 'list' : 'grid');
-  store.set('tv_view', on ? 'grid' : 'list');
+function openInfoFor(ch){
+  updateInfoSheet(ch);
+  $('#infoSheet').classList.remove('hidden');
+  const c = $('#closeInfo'); if (c) c.focus({ preventScroll:true });
+}
+$('#closeInfo').onclick = () => $('#infoSheet').classList.add('hidden');
+$('#infoSheet').addEventListener('click', e => { if (e.target.id === 'infoSheet') $('#infoSheet').classList.add('hidden'); });
+$('#btnCopyUrl').onclick = async () => {
+  const ch = infoCh; if (!ch) return;
+  try { await navigator.clipboard.writeText(ch.url || ''); toast('Yayın adresi kopyalandı'); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = ch.url || ''; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); toast('Yayın adresi kopyalandı'); } catch(err){ toast('Kopyalama başarısız'); }
+    ta.remove();
+  }
 };
-if (store.get('tv_view', 'list') === 'grid'){ document.body.classList.add('grid-mode'); $('#btnGrid').innerHTML = '<svg class="ic"><use href="#i-list"/></svg>'; }
-
+$('#btnShareCh').onclick = async () => {
+  const ch = infoCh; if (!ch) return;
+  const data = { title:'Tvizle — ' + ch.name, text: ch.name + (isRadioItem(ch) ? ' radyosunu Tvizle ile dinle' : ' kanalını Tvizle ile izle'), url: location.href };
+  if (navigator.share){ try { await navigator.share(data); } catch(e){} }
+  else { try { await navigator.clipboard.writeText(location.href); toast('Sayfa adresi kopyalandı'); } catch(e){ toast('Paylaşılamadı'); } }
+};
 
 /* ================= yayın akışı ================= */
 let guideDay = 0;
 let guideCh = null;
+function syncGuideBtn(){
+  const b = $('#btnGuideStage');
+  if (b) b.classList.toggle('active', !$('#guidePanel').classList.contains('hidden'));
+}
 function openGuide(){
-  guideDay = 0;
-  guideCh = current || channels[0] || null;
+  guideDay = 1;
+  const slotItem = slots[0] && slots[0].item && !isRadioItem(slots[0].item) ? slots[0].item : null;
+  guideCh = (media === 'tv' && slots[activeSlot] && slots[activeSlot].item) ? slots[activeSlot].item : (slotItem || lastTv || channels[0] || null);
   renderGuide();
-  $('#guideSheet').classList.remove('hidden');
+  $('#guidePanel').classList.remove('hidden');
+  const gpEl = $('#guidePanel'); if (gpEl) gpEl.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  syncNav(); syncGuideBtn();
   if (!epg) initEpg();
 }
-function closeGuide(){ $('#guideSheet').classList.add('hidden'); }
+function closeGuide(){ $('#guidePanel').classList.add('hidden'); syncNav(); syncGuideBtn(); }
 function guideDays(){
   const out = [];
-  for (let i = 0; i < 3; i++){
+  for (let i = -1; i < 3; i++){
     const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); out.push(d);
   }
   return out;
 }
 function renderGuide(){
-  const ch = guideCh || current;
+  const ch = guideCh || lastTv || (slots[0] ? slots[0].item : null);
   $('#guideChannel').textContent = ch ? ch.name : 'Kanal seçilmedi';
   const list = epgLookup(ch);
   const tabs = $('#guideTabs'); tabs.innerHTML = '';
@@ -777,7 +1841,7 @@ function renderGuide(){
   days.forEach((d, i) => {
     const b = document.createElement('button');
     b.className = 'guide-tab' + (guideDay === i ? ' on' : '');
-    b.textContent = i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    b.textContent = i === 0 ? 'Dün ' + d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : i === 1 ? 'Bugün' : i === 2 ? 'Yarın' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
     b.onclick = () => { guideDay = i; renderGuide(); };
     tabs.appendChild(b);
   });
@@ -793,7 +1857,7 @@ function renderGuide(){
     const el = document.createElement('div');
     el.className = 'guide-item' + (isNow ? ' now' : '') + (p.e <= now ? ' past' : '');
     const time = document.createElement('time'); time.textContent = fmtTime(p.s);
-    const body = document.createElement('div'); body.className = 'gi-body';
+    const body = document.createElement('div'); body.className = 'guide-body';
     const title = document.createElement('div'); title.className = 'gi-title'; title.textContent = p.title;
     body.appendChild(title);
     if (p.desc){ const desc = document.createElement('div'); desc.className = 'gi-desc'; desc.textContent = p.desc; body.appendChild(desc); }
@@ -801,13 +1865,25 @@ function renderGuide(){
     box.appendChild(el);
   });
 }
+$('#closeGuidePanel').onclick = closeGuide;
+$('#btnOpenGuide').onclick = () => {
+  $('#infoSheet').classList.add('hidden');
+  if (infoCh && !isRadioItem(infoCh)) guideCh = infoCh;
+  openGuide();
+};
+$('#guideChannel').onclick = () => { const ch = guideCh; if (ch){ closeGuide(); openInfoFor(ch); } };
 
 /* ================= ayarlar ================= */
-function openSettings(){ $('#settingsSheet').classList.remove('hidden'); $('#customM3u').value = store.get('tv_custom_m3u', ''); }
-function closeSettings(){ $('#settingsSheet').classList.add('hidden'); }
-$('#btnSettings').onclick = openSettings;
+function openSettings(){
+  $('#settingsPanel').classList.remove('hidden');
+  $('#customM3u').value = store.get('tv_custom_m3u', '');
+  const c = $('#closeSettings'); if (c) c.focus({ preventScroll:true });
+}
+function closeSettings(){ $('#settingsPanel').classList.add('hidden'); }
+$('#btnSettings').onclick = () => { $('#settingsPanel').classList.contains('hidden') ? openSettings() : closeSettings(); };
+$('#btnGuideStage').onclick = () => { $('#guidePanel').classList.contains('hidden') ? openGuide() : closeGuide(); };
 $('#closeSettings').onclick = closeSettings;
-$('#settingsSheet').addEventListener('click', e => { if (e.target.id === 'settingsSheet') closeSettings(); });
+document.addEventListener('click', e => { const p = $('#settingsPanel'); if (p && !p.classList.contains('hidden') && !e.target.closest('#settingsPanel,#btnSettings')) closeSettings(); });
 $('#optProxy').checked = optProxy();
 $('#optHistory').checked = optHistory();
 $('#optProxy').onchange = e => store.set('tv_proxy', e.target.checked ? '1' : '0');
@@ -816,21 +1892,162 @@ $('#saveCustomM3u').onclick = async () => {
   const v = $('#customM3u').value.trim();
   if (v){ store.set('tv_custom_m3u', v); $('#customM3uStatus').textContent = 'Kaydedildi, yükleniyor…'; }
   else { store.del('tv_custom_m3u'); store.del('tv_custom_cache'); $('#customM3uStatus').textContent = 'Varsayılan listeye dönülüyor…'; }
-  closeSettings(); await loadChannels(true); toast('Kanal listesi güncellendi');
+  closeSettings();
+  channels = [];
+  await loadChannels(true);
+  if (media === 'tv'){ buildChips(); render(); }
+  toast('Kanal listesi güncellendi');
 };
-$('#refreshList').onclick = async () => { closeSettings(); await loadChannels(true); toast('Liste yenilendi 🔄'); };
-$('#clearData').onclick = () => { favs.clear(); recent = []; store.set('tv_favs', '[]'); store.set('tv_recent', '[]'); render(); updateFavBtn(); toast('Favoriler ve geçmiş temizlendi'); };
+$('#refreshList').onclick = async () => { closeSettings(); await loadChannels(true); await loadRadios(true); buildChips(); render(); toast('Listeler yenilendi 🔄'); };
+function stopAllPlayback(){
+  slots.forEach(s => {
+    s.suspending = true;
+    slotDestroyStream(s);
+    s.suspending = false;
+    s.wantPlay = false;
+    if (s.item) s.emptyEl.classList.remove('hidden');
+    updateSlotUI(s);
+  });
+  if (bg.item) stopRadio();
+  refreshInuse(); updateWakeLock();
+}
+$('#clearData').onclick = () => {
+  ['tv','radio'].forEach(m => { favStores[m].clear(); recentStores[m] = []; persistFavs(m); persistRecent(m); });
+  collapsed.clear(); persistCollapsed();
+  watchStats = { tv:{}, radio:{} }; persistStats(); updateStatsBar();
+  slots.forEach(updateSlotUI);
+  buildChips(); render();
+  toast('Favoriler, geçmiş, grup durumu ve istatistikler temizlendi');
+};
 
-/* ================= bilgi ================= */
-function openInfo(){ updateInfo(); $('#infoSheet').classList.remove('hidden'); }
-$('#closeInfo').onclick = () => $('#infoSheet').classList.add('hidden');
-$('#closeGuide').onclick = closeGuide;
-$('#guideSheet').addEventListener('click', e => { if (e.target.id === 'guideSheet') closeGuide(); });
-$('#btnOpenGuide').onclick = () => { $('#infoSheet').classList.add('hidden'); openGuide(); };
-$('#guideChannel').onclick = () => { if (current){ closeGuide(); openInfo(); } };
-$('#infoSheet').addEventListener('click', e => { if (e.target.id === 'infoSheet') $('#infoSheet').classList.add('hidden'); });
+/* uyku zamanlayıcı */
+function setSleep(minutes){
+  clearTimeout(sleepTimer);
+  const st = $('#sleepStatus');
+  if (!minutes){ if (st) st.textContent = ''; store.set('tv_sleep', '0'); return; }
+  store.set('tv_sleep', String(minutes));
+  if (st) st.textContent = minutes + ' dakika sonra tüm oynatma durdurulacak.';
+  sleepTimer = setTimeout(() => {
+    stopAllPlayback();
+    toast('🌙 Uyku zamanlayıcı doldu, yayınlar durduruldu');
+    if (st) st.textContent = '';
+    const sel = $('#sleepSel'); if (sel) sel.value = '0';
+    store.set('tv_sleep', '0');
+  }, minutes * 60 * 1000);
+}
+$('#sleepSel').onchange = e => {
+  const v = Number(e.target.value);
+  setSleep(v);
+  toast(v ? '🌙 Uyku zamanlayıcı: ' + v + ' dk' : 'Uyku zamanlayıcı kapalı');
+};
 
-/* ================= kurulum ================= */
+/* ================= arama & gezinme ================= */
+$('#searchInput').addEventListener('input', e => {
+  query = e.target.value.trim();
+  $('#clearSearch').classList.toggle('hidden', !query);
+  render();
+});
+$('#clearSearch').onclick = () => { $('#searchInput').value = ''; query = ''; $('#clearSearch').classList.add('hidden'); render(); };
+function goHome(){
+  // logo: tüm görünümü varsayılana sıfırla
+  if (media !== 'tv') switchMedia('tv');
+  activeCat = 'Tümü';
+  query = ''; $('#searchInput').value = ''; $('#clearSearch').classList.add('hidden');
+  grouped = true; store.set('tv_grouped', '1');
+  collapsed.clear(); persistCollapsed();
+  sortMode = 'default'; store.set('tv_sort', 'default');
+  const ss = $('#sortSel'); if (ss) ss.value = 'default';
+  setLayout('1');
+  selectSlot(0);
+  closeSettings();
+  $('#infoSheet').classList.add('hidden');
+  buildChips(); render();
+  const gp0 = $('#gridPanel'); if (gp0) gp0.scrollTop = 0;
+  const sw = $('#stageWrap'); if (sw) sw.scrollTop = 0;
+  // rehber açık, Dün sekmesiyle
+  guideDay = 0;
+  guideCh = (slots[0] && slots[0].item && !isRadioItem(slots[0].item)) ? slots[0].item : (lastTv || channels[0] || null);
+  $('#guidePanel').classList.remove('hidden');
+  renderGuide();
+  syncNav(); syncGuideBtn();
+  if (!epg) initEpg();
+}
+$('#brandHome').onclick = e => { e.preventDefault(); goHome(); };
+$$('[data-nav]').forEach(btn => btn.onclick = () => {
+  const n = btn.dataset.nav;
+  if (n === 'settings'){ openSettings(); return; }
+  if (n === 'guide'){ $('#guidePanel').classList.contains('hidden') ? openGuide() : closeGuide(); return; }
+  if (n === 'all'){ switchMedia('tv'); return; }
+  if (n === 'radio'){ switchMedia('radio'); return; }
+  activeCat = n === 'fav' ? 'Favoriler' : 'Son İzlenen';
+  buildChips(); render();
+});
+$('#btnResetFilters').onclick = () => { query = ''; $('#searchInput').value = ''; $('#clearSearch').classList.add('hidden'); activeCat = 'Tümü'; buildChips(); render(); };
+$('#btnRetryList').onclick = async () => { await loadChannels(true); await loadRadios(true); };
+$('#sortSel').value = sortMode;
+$('#sortSel').onchange = e => { sortMode = e.target.value; store.set('tv_sort', sortMode); render(); toast('Sıralama güncellendi'); };
+
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  const typing = /INPUT|TEXTAREA|SELECT/.test(tag);
+  if (e.key === 'Escape'){
+    ['settingsPanel','infoSheet','guidePanel'].forEach(id => $('#' + id).classList.add('hidden'));
+    slots.forEach(s => s.qualMenu.classList.add('hidden'));
+    return;
+  }
+  if (typing) return;
+  if (e.key === '/'){ e.preventDefault(); $('#searchInput').focus(); return; }
+  if (e.code === 'Space'){
+    if (tag === 'BUTTON') return;
+    e.preventDefault();
+    if (media === 'radio') toggleBgPlay();
+    else toggleSlotPlay(slots[activeSlot]);
+  }
+  else if (e.key === 'f' || e.key === 'F'){ if (media !== 'radio') toggleTileFullscreen(slots[activeSlot]); }
+  else if (e.key === 'm' || e.key === 'M'){
+    if (media === 'radio') setBgMuted(!bg.muted);
+    else { const s = slots[activeSlot]; setSlotMuted(s, !s.muted); }
+  }
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+});
+
+/* ================= kurulum / toast / sw / mediaSession ================= */
+async function downloadSingleFile(){
+  if (location.protocol === 'file:'){ toast('Bu zaten tek dosya sürümü 📄'); return; }
+  toast('Tek dosya hazırlanıyor…');
+  try {
+    const txt = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' bulunamadı'); return r.text(); };
+    const parts = await Promise.all([txt('index.html'), txt('style.css'), txt('vendor/hls.min.js'), txt('channels-data.js'), txt('radios-data.js'), txt('app.js')]);
+    let out = parts[0];
+    const css = parts[1], hls = parts[2], chd = parts[3], rad = parts[4], app = parts[5];
+    const escJs = s => s.replaceAll('</script', '<\\/script');
+    out = out.replace(/<link[^>]*rel="stylesheet"[^>]*>/, () => '<style>\n' + css.replaceAll('</style', '<\\/style') + '\n</style>');
+    out = out.replace(/<script[^>]*src="[^"]*hls\.min\.js[^"]*"[^>]*><\/script>/, () => '<script>\n' + escJs(hls) + '\n</script>');
+    out = out.replace(/<script[^>]*src="[^"]*channels-data\.js[^"]*"[^>]*><\/script>/, () => '<script>\n' + escJs(chd) + '\n</script>');
+    out = out.replace(/<script[^>]*src="[^"]*radios-data\.js[^"]*"[^>]*><\/script>/, () => '<script>\n' + escJs(rad) + '\n</script>');
+    out = out.replace(/<script[^>]*src="[^"]*app\.js[^"]*"[^>]*><\/script>/, () => '<script>\n' + escJs(app) + '\n</script>');
+    out = out.replace(/<link[^>]*rel="manifest"[^>]*>\s*/, '');
+    try {
+      const iconRes = await fetch('icons/icon-192.png');
+      if (iconRes.ok){
+        const blob = await iconRes.blob();
+        const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+        out = out.replace(/href="icons\/icon-192\.png"/g, 'href="' + dataUrl + '"');
+      }
+    } catch(e){}
+    out = '<!-- Tvizle tek dosya surumu: bu dosyayi tarayicida acmaniz yeterli (yayinlar icin internet baglantisi gerekir). -->\n' + out;
+    const blob = new Blob([out], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Tvizle-tek-dosya.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('📥 Tek dosya indirildi');
+  } catch(e){ toast('Tek dosya oluşturulamadı: ' + e.message); }
+}
+$('#btnDownloadSingle').onclick = downloadSingleFile;
+
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); deferredPrompt = e;
@@ -844,37 +2061,86 @@ async function promptInstall(){
   deferredPrompt = null; $('#btnInstall').classList.add('hidden');
 }
 $('#btnInstall').onclick = promptInstall;
-$('#btnInstallRail').onclick = promptInstall;
 window.addEventListener('appinstalled', () => { $('#btnInstall').classList.add('hidden'); toast('Tvizle kuruldu 🎉'); });
-if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches) $('#iosBanner').classList.remove('hidden');
 
-/* ================= toast / sw / media ================= */
 let toastTimer = null;
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
 }
-
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-
+function contextualToggle(){
+  if (media === 'radio' || (bg.item && !slots.some(s => s.playing) && bg.playing)) { if (bg.item) toggleBgPlay(); else if (media === 'radio') toggleBgPlay(); else toggleSlotPlay(slots[activeSlot]); }
+  else toggleSlotPlay(slots[activeSlot]);
+}
 if ('mediaSession' in navigator){
   try {
-    navigator.mediaSession.setActionHandler('play', () => togglePlay());
-    navigator.mediaSession.setActionHandler('pause', () => togglePlay());
+    navigator.mediaSession.setActionHandler('play', () => contextualToggle());
+    navigator.mediaSession.setActionHandler('pause', () => contextualToggle());
     navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
     navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
   } catch(e){}
 }
-
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && isPlaying && !wakeLock && navigator.wakeLock){
-    navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {});
-  }
+  if (document.visibilityState === 'visible') updateWakeLock();
 });
 
 /* ================= başlat ================= */
-if (new URLSearchParams(location.search).get('fav') === '1') activeCat = 'Favoriler';
-updateVolumeUI();
-updatePlayUI();
-loadChannels(false).then(initEpg).catch(() => initEpg());
-setInterval(refreshEpgRows, 60000);
+(function init(){
+  const params = new URLSearchParams(location.search);
+  if (params.get('type') === 'radio' || params.get('radio') === '1') media = 'radio';
+  if (params.get('fav') === '1') activeCat = 'Favoriler';
+  const cat = params.get('cat');
+  if (cat) activeCat = cat;
+  const lay = params.get('layout');
+  if (lay && ['1','2','4','focus'].includes(lay)) layout = lay;
+
+  createTiles();
+
+  // ses seviyeleri (hatırlanan)
+  const savedVol = parseFloat(store.get('tv_vol', '1'));
+  slots.forEach(s => {
+    if (!isNaN(savedVol)) s.volume = Math.min(1, Math.max(0, savedVol));
+    s.video.volume = s.volume;
+    s.video.muted = s.muted;
+    s.vol.value = s.muted ? 0 : s.volume;
+    updateSlotUI(s);
+  });
+  const savedBgVol = parseFloat(store.get('tv_bg_vol', '1'));
+  if (!isNaN(savedBgVol)) bg.volume = Math.min(1, Math.max(0, savedBgVol));
+  bgVideo.volume = bg.volume;
+  setBgMuted(false);
+
+  // gömülü veriyle ilk boyama
+  if (!store.get('tv_custom_m3u', '') && embeddedChannels().length){
+    channels = tagMedia(embeddedChannels(), 'tv');
+    lastTv = channels[0] || null;
+  }
+  if (embeddedRadios().length) radios = tagMedia(embeddedRadios(), 'radio');
+
+  setLayout(layout);
+  if (media === 'tv' && channels.length){
+    // ilk ekran hazır beklesin (otomatik başlatma yok — kullanıcı tıklayınca başlar)
+    setSlotItem(slots[0], channels[0], false);
+  }
+  if (media === 'radio'){
+    stageEl.classList.add('hidden');
+    $('#radioStage').classList.remove('hidden');
+    const tb = document.querySelector('.stage-toolbar');
+    if (tb) tb.classList.add('hidden');
+  }
+  selectSlot(0);
+
+  const sleepSaved = Number(store.get('tv_sleep', '0'));
+  if (sleepSaved){ const s = $('#sleepSel'); if (s) s.value = String(sleepSaved); setSleep(sleepSaved); }
+
+  buildChips(); render(); updateCounts(); updateRadioStage(); updateLoading();
+  loadChannels(false).then(() => {
+    if (media === 'tv' && channels.length && slots[0] && !slots[0].item) setSlotItem(slots[0], channels[0], false);
+    return loadRadios(false);
+  }).then(initEpg).catch(() => initEpg());
+  setInterval(refreshEpgRows, 60000);
+  setInterval(statTick, 1000);
+  window.addEventListener('beforeunload', persistStats);
+  updateStatsBar();
+})();
