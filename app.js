@@ -131,7 +131,6 @@ let statTickN = 0;
 function statTick(){
   let changed = false;
   slots.forEach(s => { if (s.playing && s.item){ statAdd('tv', s.item.url); changed = true; s.watchSec = (s.watchSec || 0) + 1; if (segments[s.idx]) segments[s.idx].sec++; } });
-  slots.forEach(s => { if (s.timeEl) s.timeEl.textContent = '⏱ ' + fmtDur(s.watchSec || 0) + ' · Σ ' + fmtDur(watchSecOf(s.item)); });
   if (bg.playing && bg.item){ statAdd('radio', bg.item.url); changed = true; if (segments.bg) segments.bg.sec++; }
   if (!changed) return;
   updateStatsBar();
@@ -490,24 +489,23 @@ function tileHTML(i){
   '<div class="tile-buffer hidden"><span class="spinner"></span></div>' +
   '<div class="tile-error hidden"><div class="te-t">📡</div><p class="te-msg">Yayın açılamadı.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
   '<div class="tile-topleft"><span class="tile-slot-tag">EKRAN ' + (i + 1) + '</span><span class="live-badge"><span class="live-dot"></span>CANLI</span></div>' +
-  '<div class="tile-navbtns"><button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button><button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button></div>' +
-  '<div class="tile-timebar">⏱ 00:00</div>' +
   '<div class="tile-seekhint"></div>' +
   '<div class="tile-top"><img class="tile-logo hidden" alt=""><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
   '<button class="tile-btn drag-handle" data-act="drag" title="Sürükleyerek ekranları değiştir" aria-label="Ekranı sürükle">' + svgIcon('move') + '</button>' +
   '<button class="tile-btn fav" data-act="fav" title="Favori" aria-label="Favori">☆</button>' +
   '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button>' +
   '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
-  '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button></div>' +
+  '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button>' +
+  '<button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button>' +
+  '<button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button></div>' +
   '<div class="tile-bottom">' +
-    '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
     '<input class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ekran sesi">' +
     '<span class="spacer"></span>' +
     '<button class="tile-btn qual hidden" data-act="quality" aria-label="Kalite">' + svgIcon('sliders') + ' <span class="q-label">Otomatik</span></button>' +
     '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
     '<button class="tile-btn" data-act="full" aria-label="Tam ekran">' + svgIcon('full') + '</button>' +
   '</div>' +
-  '<div class="tile-progress" title="İleri/geri sar"><div class="tp-track"></div><div class="tp-fill"></div></div>' +
+  '<div class="tile-progress" title="İları/geri sar"><div class="tp-time">00:00</div><div class="tp-track"></div><div class="tp-fill"></div></div>' +
   '<div class="quality-menu hidden"><div class="qm-head">Yayın Kalitesi</div><div class="qm-list"></div></div>';
 }
 function createTiles(){
@@ -538,7 +536,7 @@ function createTiles(){
       pipBtn: el.querySelector('.pipbtn'),
       qualMenu: el.querySelector('.quality-menu'),
       qList: el.querySelector('.qm-list'),
-      timeEl: el.querySelector('.tile-timebar'),
+      timeEl: el.querySelector('.tp-time'),
       seekHintEl: el.querySelector('.tile-seekhint'),
       progressEl: el.querySelector('.tile-progress'),
       progFill: el.querySelector('.tp-fill'),
@@ -547,7 +545,7 @@ function createTiles(){
       item: null, hls: null, levels: [],
       srcList: [], srcIdx: 0, tries: 0,
       playing: false, started: false, wantPlay: false, suspending: false,
-      muted: i !== 0, volume: 1, timer: null, watchSec: 0, locked: false
+      muted: i !== 0, volume: 1, timer: null, watchSec: 0, locked: false, seekStreak: null,
     };
     slots[i] = slot;
     slot.video.addEventListener('playing', () => {
@@ -939,6 +937,7 @@ function setSlotItem(slot, ch, autoplay){
   segClose(slot.idx);
   slot.item = ch;
   slot.watchSec = 0;
+  slot.seekStreak = null;
   try { slot.video.playbackRate = 1; } catch(e){}
   if (slot.speedLabel) slot.speedLabel.textContent = '1x';
   lastTv = ch;
@@ -1049,25 +1048,40 @@ function showSeekHint(slot, text){
   clearTimeout(slot.hintT);
   slot.hintT = setTimeout(() => slot.seekHintEl.classList.remove('show'), 750);
 }
+function nextSeekAmt(slot, dir){
+  const now = Date.now();
+  const st = slot.seekStreak || { dir: 0, count: 0, t: 0 };
+  if (st.dir === dir && now - st.t < 1800) st.count++;
+  else { st.dir = dir; st.count = 1; }
+  st.t = now;
+  slot.seekStreak = st;
+  return st.count * 10;
+}
 function dblTapAction(slot, clientX){
   const r = slot.el.getBoundingClientRect();
   const rel = (clientX - r.left) / Math.max(1, r.width);
-  if (rel < 0.34){ seekSlot(slot, -10); showSeekHint(slot, '⏪ -10 sn'); }
-  else if (rel > 0.66){ seekSlot(slot, 10); showSeekHint(slot, '⏩ +10 sn'); }
-  else toggleTileFullscreen(slot);
+  if (rel < 0.34){ const amt = nextSeekAmt(slot, -1); seekSlot(slot, -amt); showSeekHint(slot, '⏪ -' + amt + ' sn'); }
+  else if (rel > 0.66){ const amt = nextSeekAmt(slot, 1); seekSlot(slot, amt); showSeekHint(slot, '⏩ +' + amt + ' sn'); }
+  else { slot.seekStreak = null; toggleTileFullscreen(slot); }
 }
 function updateTileProgress(slot){
   if (!slot.progFill) return;
   const v = slot.video;
-  let pct = 0;
+  let pct = 0, curTxt = '--:--';
   try {
-    if (isFinite(v.duration) && v.duration > 0) pct = (v.currentTime / v.duration) * 100;
-    else if (v.buffered.length){
+    if (isFinite(v.duration) && v.duration > 0){
+      pct = (v.currentTime / v.duration) * 100;
+      curTxt = fmtDur(v.currentTime) + ' / ' + fmtDur(v.duration);
+    } else if (v.buffered.length){
       const s = v.buffered.start(0), en = v.buffered.end(v.buffered.length - 1);
-      if (en > s) pct = ((v.currentTime - s) / (en - s)) * 100;
+      if (en > s){
+        pct = ((v.currentTime - s) / (en - s)) * 100;
+        curTxt = fmtDur(Math.max(0, v.currentTime - s)) + ' / ' + fmtDur(en - s);
+      }
     }
   } catch(e){}
   slot.progFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (slot.timeEl) slot.timeEl.textContent = curTxt;
 }
 function seekSlot(slot, delta){
   try {

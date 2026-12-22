@@ -20,7 +20,7 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=230">
+<link rel="stylesheet" href="style.css?v=240">
 <script src="vendor/hls.min.js" defer></script>
 </head>
 <body>
@@ -152,12 +152,9 @@
             <button data-layout="focus" title="1 büyük + 3 küçük" aria-label="1 büyük 3 küçük"><span class="mini-diagram df"><i></i><i></i><i></i><i></i></span></button>
           </div>
           <span class="stats-wrap">
-            <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
-              <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
               <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
               <span class="sc-top" title="En çok izlenen">🏆 <b id="statTop">—</b></span>
             </span>
-            <button id="btnGuideStage" class="stage-guide-btn" title="Yayın listesi (rehber)" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg><span>Yayın listesi</span></button>
           </span>
         </div>
 
@@ -167,6 +164,9 @@
           <button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button>
           <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
           <button id="btnPresets" class="stage-guide-btn icon-big-btn" title="Sahneler (hazır ekran düzenleri)" aria-label="Sahneler">🎬</button>
+          <button id="btnGuideStage" class="stage-guide-btn icon-big-btn" title="Yayın listesi (rehber)" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg></button>
+          <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
+              <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
         </div>
 
         <div class="stage" id="stage" data-layout="1"></div>
@@ -322,9 +322,9 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=230"></script>
-<script src="radios-data.js?v=230"></script>
-<script src="app.js?v=230" defer></script>
+<script src="channels-data.js?v=240"></script>
+<script src="radios-data.js?v=240"></script>
+<script src="app.js?v=240" defer></script>
 <script>
 /* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
 setTimeout(function(){
