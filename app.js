@@ -131,6 +131,7 @@ let statTickN = 0;
 function statTick(){
   let changed = false;
   slots.forEach(s => { if (s.playing && s.item){ statAdd('tv', s.item.url); changed = true; s.watchSec = (s.watchSec || 0) + 1; if (segments[s.idx]) segments[s.idx].sec++; } });
+  slots.forEach(s => { if (s.timeEl) s.timeEl.textContent = '⏱ ' + fmtDur(s.watchSec || 0) + ' · Σ ' + fmtDur(watchSecOf(s.item)); });
   if (bg.playing && bg.item){ statAdd('radio', bg.item.url); changed = true; if (segments.bg) segments.bg.sec++; }
   if (!changed) return;
   updateStatsBar();
@@ -505,7 +506,6 @@ function tileHTML(i){
     '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
     '<button class="tile-btn" data-act="full" aria-label="Tam ekran">' + svgIcon('full') + '</button>' +
   '</div>' +
-  '<div class="tile-progress" title="İları/geri sar"><div class="tp-time">00:00</div><div class="tp-track"></div><div class="tp-fill"></div></div>' +
   '<div class="quality-menu hidden"><div class="qm-head">Yayın Kalitesi</div><div class="qm-list"></div></div>';
 }
 function createTiles(){
@@ -536,7 +536,7 @@ function createTiles(){
       pipBtn: el.querySelector('.pipbtn'),
       qualMenu: el.querySelector('.quality-menu'),
       qList: el.querySelector('.qm-list'),
-      timeEl: el.querySelector('.tp-time'),
+      timeEl: el.querySelector('.tile-timebar'),
       seekHintEl: el.querySelector('.tile-seekhint'),
       progressEl: el.querySelector('.tile-progress'),
       progFill: el.querySelector('.tp-fill'),
@@ -1067,21 +1067,15 @@ function dblTapAction(slot, clientX){
 function updateTileProgress(slot){
   if (!slot.progFill) return;
   const v = slot.video;
-  let pct = 0, curTxt = '--:--';
+  let pct = 0;
   try {
-    if (isFinite(v.duration) && v.duration > 0){
-      pct = (v.currentTime / v.duration) * 100;
-      curTxt = fmtDur(v.currentTime) + ' / ' + fmtDur(v.duration);
-    } else if (v.buffered.length){
+    if (isFinite(v.duration) && v.duration > 0) pct = (v.currentTime / v.duration) * 100;
+    else if (v.buffered.length){
       const s = v.buffered.start(0), en = v.buffered.end(v.buffered.length - 1);
-      if (en > s){
-        pct = ((v.currentTime - s) / (en - s)) * 100;
-        curTxt = fmtDur(Math.max(0, v.currentTime - s)) + ' / ' + fmtDur(en - s);
-      }
+      if (en > s) pct = ((v.currentTime - s) / (en - s)) * 100;
     }
   } catch(e){}
   slot.progFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
-  if (slot.timeEl) slot.timeEl.textContent = curTxt;
 }
 function seekSlot(slot, delta){
   try {
