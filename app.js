@@ -754,7 +754,7 @@ function selectSlot(i){
 }
 function updateSlotUI(slot){
   syncMuteAllBtn();
-  slot.playIc.innerHTML = svgIcon(slot.playing ? 'pause' : 'play');
+  if (slot.playIc) slot.playIc.innerHTML = svgIcon(slot.playing ? 'pause' : 'play');
   slot.el.classList.toggle('paused', !slot.playing);
   slot.el.classList.toggle('is-empty', !slot.emptyEl.classList.contains('hidden'));
   slot.muteIc.innerHTML = svgIcon(slot.muted ? 'mute' : 'volume');

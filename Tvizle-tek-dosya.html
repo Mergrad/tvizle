@@ -233,6 +233,9 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
 .tile-top,.tile-bottom{position:absolute;left:0;right:0;z-index:6;display:flex;align-items:center;gap:7px;padding:8px;color:#fff;opacity:0;pointer-events:none;transition:opacity .18s}
 .tile-top{top:0;background:linear-gradient(rgba(0,0,0,.78),transparent)}
 .tile-bottom{bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.85));flex-wrap:wrap}
+.stage.ui-on .tile-top,.stage.ui-on .tile-bottom,.stage.ui-on .tile-topleft,
+.tile:hover .tile-top,.tile:hover .tile-bottom,.tile:hover .tile-topleft,
+.tile:focus-within .tile-top,.tile:focus-within .tile-bottom,.tile:focus-within .tile-topleft{opacity:1;pointer-events:auto}
 .drag-handle{cursor:grab;touch-action:none}
 .tile.drop-target{border-color:var(--amber)!important;box-shadow:inset 0 0 0 2px var(--amber),0 0 22px rgba(245,179,1,.35)}
 .drag-ghost{position:fixed;z-index:400;pointer-events:none;background:rgba(15,15,17,.94);border:2px solid var(--amber);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:12px;color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.6);transform:translate(-50%,-130%);max-width:220px}
@@ -688,8 +691,6 @@ html.force-mobile .tile{height:auto;min-height:0;width:100%;aspect-ratio:16/9;ju
             <button data-layout="focus" title="1 büyük + 3 küçük" aria-label="1 büyük 3 küçük"><span class="mini-diagram df"><i></i><i></i><i></i><i></i></span></button>
           </div>
           <span class="stats-wrap">
-              <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
-              <span class="sc-top" title="En çok izlenen">🏆 <b id="statTop">—</b></span>
             </span>
           </span>
         </div>
@@ -706,6 +707,9 @@ html.force-mobile .tile{height:auto;min-height:0;width:100%;aspect-ratio:16/9;ju
           <button id="btnGuideStage" class="stage-guide-btn icon-big-btn" title="Yayın listesi (rehber)" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg></button>
           <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
+              <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
+              <span class="sc-top" title="En çok izlenen">🏆 <b id="statTop">—</b></span>
+            </span>
         </div>
 
         <div class="stage" id="stage" data-layout="1"></div>
@@ -1626,7 +1630,7 @@ function selectSlot(i){
 }
 function updateSlotUI(slot){
   syncMuteAllBtn();
-  slot.playIc.innerHTML = svgIcon(slot.playing ? 'pause' : 'play');
+  if (slot.playIc) slot.playIc.innerHTML = svgIcon(slot.playing ? 'pause' : 'play');
   slot.el.classList.toggle('paused', !slot.playing);
   slot.el.classList.toggle('is-empty', !slot.emptyEl.classList.contains('hidden'));
   slot.muteIc.innerHTML = svgIcon(slot.muted ? 'mute' : 'volume');
