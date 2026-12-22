@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=180">
+<link rel="stylesheet" href="style.css?v=190">
 <script src="vendor/hls.min.js" defer></script>
 </head>
 <body>
@@ -140,9 +140,9 @@
       <section class="stage-wrap" id="stageWrap" aria-label="İzleme ekranı">
         <div class="stage-toolbar">
           <div class="stage-cats" role="group" aria-label="Özel alanlar">
-            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 Son İzlenen <span class="cat-count" id="catRecentCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ Favoriler <span class="cat-count" id="catFavCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 Silinen <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
+            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="sc-label">Son İzlenen</span> <span class="cat-count" id="catRecentCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="sc-label">Favoriler</span> <span class="cat-count" id="catFavCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="sc-label">Silinen</span> <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
           </div>
           <div class="layout-seg" role="group" aria-label="Ekran yerleşimi">
             <button data-layout="1" title="Tek ekran" aria-label="Tek ekran"><span class="mini-diagram d1"><i></i></span></button>
@@ -154,7 +154,7 @@
             <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
               <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
-              <span title="En çok izlenen">🏆 <b id="statTop">—</b></span>
+              <span class="sc-top" title="En çok izlenen">🏆 <b id="statTop">—</b></span>
             </span>
             <button id="btnGuideStage" class="stage-guide-btn" title="Yayın listesi (rehber)" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg><span>Yayın listesi</span></button>
           </span>
@@ -280,8 +280,8 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=180"></script>
-<script src="radios-data.js?v=180"></script>
-<script src="app.js?v=180" defer></script>
+<script src="channels-data.js?v=190"></script>
+<script src="radios-data.js?v=190"></script>
+<script src="app.js?v=190" defer></script>
 </body>
 </html>

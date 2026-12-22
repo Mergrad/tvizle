@@ -221,7 +221,7 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
   .stage[data-layout="focus"]{grid-template-rows:none}
   .stage[data-layout="focus"] .tile[data-slot="0"]{grid-row:auto}
 }
-.tile{position:relative;background:#000;border:2px solid #23232a;border-radius:14px;overflow:hidden;aspect-ratio:16/9;min-width:0}
+.tile{touch-action:manipulation;position:relative;background:#000;border:2px solid #23232a;border-radius:14px;overflow:hidden;aspect-ratio:16/9;min-width:0}
 .stage[data-layout="focus"] .tile[data-slot="0"]{aspect-ratio:auto;min-height:180px}
 .stage[data-layout="1"] .tile{aspect-ratio:16/9}
 .tile.active-slot{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 14px 34px rgba(0,0,0,.45)}
@@ -416,6 +416,64 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
 .stage-guide-btn.active{background:var(--red);border-color:var(--red);color:#fff}
 .tile-grid.flat{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(104px,45%),1fr));gap:8px}
 .group-body{grid-template-columns:repeat(auto-fill,minmax(min(104px,45%),1fr))}
+@media(max-width:700px){
+  .main{padding:8px 10px 14px}
+  .topbar{gap:6px;padding-bottom:6px;min-height:50px}
+  .mobile-logo{width:38px;height:38px}
+  .search{height:40px}
+  #btnSettings{width:38px;height:38px}
+  .filter-row{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"media sort" "chips chips";row-gap:6px;margin-bottom:8px}
+  .media-tabs{grid-area:media}
+  .sort-wrap{grid-area:sort;justify-self:end}
+  .sort-wrap select{height:36px;max-width:140px;font-size:12px}
+  .chips-wrap{grid-area:chips}
+  .chip{min-height:32px;padding:5px 9px}
+  .stage-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+  .stage-cats{order:1}
+  .layout-seg{order:2;margin:0 auto}
+  .stats-wrap{order:3;flex-basis:100%;margin-left:0;justify-content:space-between}
+  .stats-bar{flex-wrap:nowrap;overflow-x:auto;gap:11px;scrollbar-width:none;font-size:13px}
+  .stage-cat{padding:6px 9px;font-size:12px;min-height:36px}
+  .stage-guide-btn{min-height:38px;padding:7px 10px}
+  .panel{padding:8px}
+  .guide-list{max-height:300px}
+}
+@media(max-width:640px){
+  .stage[data-layout="4"]{grid-template-columns:1fr 1fr}
+  .stage[data-layout="focus"]{grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto}
+  .stage[data-layout="focus"] .tile[data-slot="0"]{grid-column:1/-1;aspect-ratio:16/9;min-height:0}
+  .tile .vol{display:none}
+  .tile-name{font-size:12px}
+  .guide-tabs{overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .guide-tabs::-webkit-scrollbar{display:none}
+  .settings-panel{top:54px}
+}
+@media(max-width:560px){
+  .sc-label{display:none}
+  .sc-top{display:none}
+  .stage-cat{padding:6px 8px}
+  #statSlotName{display:inline-block;max-width:96px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
+  .layout-seg button{padding:7px 10px}
+  .mini-diagram{width:26px;height:19px}
+  .tile-sub{display:none}
+  .chips-arrow{width:26px;height:32px}
+}
+@media(min-width:900px) and (max-height:640px){
+  .main{height:auto}
+  .workspace{height:auto;min-height:0}
+  .stage-wrap,.panel-grid{overflow:visible}
+}
+@media(max-width:899px){.stage-toolbar{display:flex;flex-wrap:wrap}}
+@media(max-width:640px){
+  .tile-empty{gap:4px;padding:6px}
+  .tile-empty .te-logo{width:34px;height:34px;font-size:10px}
+  .tile-empty .te-name{font-size:12px}
+  .tile-empty .te-sub{display:none}
+  .tile-empty .te-play{width:36px;height:36px;margin-top:2px}
+  .sort-wrap{display:flex;min-width:0}
+  .sort-wrap select{flex:1;width:100%;min-width:0;max-width:none}
+  .stats-bar{flex:1;min-width:0;overflow-x:auto}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-height:480px) and (orientation:landscape){.sheet{max-height:96dvh}}
 
@@ -544,9 +602,9 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
       <section class="stage-wrap" id="stageWrap" aria-label="İzleme ekranı">
         <div class="stage-toolbar">
           <div class="stage-cats" role="group" aria-label="Özel alanlar">
-            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 Son İzlenen <span class="cat-count" id="catRecentCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ Favoriler <span class="cat-count" id="catFavCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 Silinen <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
+            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="sc-label">Son İzlenen</span> <span class="cat-count" id="catRecentCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="sc-label">Favoriler</span> <span class="cat-count" id="catFavCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="sc-label">Silinen</span> <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
           </div>
           <div class="layout-seg" role="group" aria-label="Ekran yerleşimi">
             <button data-layout="1" title="Tek ekran" aria-label="Tek ekran"><span class="mini-diagram d1"><i></i></span></button>
@@ -558,7 +616,7 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
             <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
               <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
-              <span title="En çok izlenen">🏆 <b id="statTop">—</b></span>
+              <span class="sc-top" title="En çok izlenen">🏆 <b id="statTop">—</b></span>
             </span>
             <button id="btnGuideStage" class="stage-guide-btn" title="Yayın listesi (rehber)" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg><span>Yayın listesi</span></button>
           </span>
@@ -1220,6 +1278,8 @@ function createTiles(){
       return;
     }
     if (e.target.closest('input,.quality-menu')) return;
+    if (Date.now() < suppressClickUntil) return;
+    if (e.detail >= 2){ selectSlot(slot.idx); toggleTileFullscreen(slot); return; }
     selectSlot(slot.idx);
     const wasOn = stageEl.classList.contains('ui-on');
     pokeUI();
@@ -1228,11 +1288,6 @@ function createTiles(){
     } else if (wasOn || !slot.emptyEl.classList.contains('hidden')){
       toggleSlotPlay(slot);
     }
-  });
-  stageEl.addEventListener('dblclick', e => {
-    const tile = e.target.closest('.tile');
-    if (!tile || e.target.closest('button,input,.quality-menu')) return;
-    toggleTileFullscreen(slots[Number(tile.dataset.slot)]);
   });
 }
 /* ---- kontrolleri 1 sn sonra gizle ---- */
@@ -1244,6 +1299,23 @@ function pokeUI(){
 }
 stageEl.addEventListener('pointermove', () => pokeUI());
 stageEl.addEventListener('pointerdown', () => pokeUI(), { passive: true });
+/* mobilde çift dokunma -> tam ekran (click detail'ına güvenmeden) */
+let suppressClickUntil = 0;
+let lastTap = { t: 0, slot: -1 };
+stageEl.addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch') return;
+  const tile = e.target.closest('.tile');
+  if (!tile || e.target.closest('button,input,.quality-menu')) return;
+  const idx = Number(tile.dataset.slot);
+  const now = Date.now();
+  if (lastTap.slot === idx && now - lastTap.t < 350){
+    lastTap = { t: 0, slot: -1 };
+    suppressClickUntil = now + 450;
+    toggleTileFullscreen(slots[idx]);
+  } else {
+    lastTap = { t: now, slot: idx };
+  }
+});
 stageEl.addEventListener('mouseleave', () => { clearTimeout(uiTimer); stageEl.classList.remove('ui-on'); });
 
 /* ---- ekranları sürükleyip değiştirme ---- */

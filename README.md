@@ -1,4 +1,4 @@
-# 📺📻 Tvizle v7 — Canlı TV & Radyo (PWA + tek dosya)
+# 📺📻 Tvizle v9 — Canlı TV & Radyo (PWA + tek dosya)
 
 Telefon, tablet, bilgisayar ve Smart TV tarayıcısından **kurulabilir (PWA)** canlı TV + radyo uygulaması.
 Sunucu kodu yok: statik dosyaları HTTPS bir hosta koymanız yeterli.

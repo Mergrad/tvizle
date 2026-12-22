@@ -525,6 +525,8 @@ function createTiles(){
       return;
     }
     if (e.target.closest('input,.quality-menu')) return;
+    if (Date.now() < suppressClickUntil) return;
+    if (e.detail >= 2){ selectSlot(slot.idx); toggleTileFullscreen(slot); return; }
     selectSlot(slot.idx);
     const wasOn = stageEl.classList.contains('ui-on');
     pokeUI();
@@ -533,11 +535,6 @@ function createTiles(){
     } else if (wasOn || !slot.emptyEl.classList.contains('hidden')){
       toggleSlotPlay(slot);
     }
-  });
-  stageEl.addEventListener('dblclick', e => {
-    const tile = e.target.closest('.tile');
-    if (!tile || e.target.closest('button,input,.quality-menu')) return;
-    toggleTileFullscreen(slots[Number(tile.dataset.slot)]);
   });
 }
 /* ---- kontrolleri 1 sn sonra gizle ---- */
@@ -549,6 +546,23 @@ function pokeUI(){
 }
 stageEl.addEventListener('pointermove', () => pokeUI());
 stageEl.addEventListener('pointerdown', () => pokeUI(), { passive: true });
+/* mobilde çift dokunma -> tam ekran (click detail'ına güvenmeden) */
+let suppressClickUntil = 0;
+let lastTap = { t: 0, slot: -1 };
+stageEl.addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch') return;
+  const tile = e.target.closest('.tile');
+  if (!tile || e.target.closest('button,input,.quality-menu')) return;
+  const idx = Number(tile.dataset.slot);
+  const now = Date.now();
+  if (lastTap.slot === idx && now - lastTap.t < 350){
+    lastTap = { t: 0, slot: -1 };
+    suppressClickUntil = now + 450;
+    toggleTileFullscreen(slots[idx]);
+  } else {
+    lastTap = { t: now, slot: idx };
+  }
+});
 stageEl.addEventListener('mouseleave', () => { clearTimeout(uiTimer); stageEl.classList.remove('ui-on'); });
 
 /* ---- ekranları sürükleyip değiştirme ---- */
