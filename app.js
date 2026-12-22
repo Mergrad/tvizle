@@ -973,10 +973,18 @@ function toggleSlotQuality(slot){
   else slot.qualMenu.classList.add('hidden');
 }
 function toggleTileFullscreen(slot){
-  if (document.fullscreenElement){ document.exitFullscreen(); return; }
-  if (slot.el.requestFullscreen) slot.el.requestFullscreen().catch(() => {});
-  else if (slot.video.webkitEnterFullscreen) slot.video.webkitEnterFullscreen();
-  else toast('Tam ekran desteklenmiyor');
+  if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const tryVideoFs = () => {
+    if (slot.video.webkitEnterFullscreen){ try { slot.video.webkitEnterFullscreen(); } catch(e){ toast('Tam ekran desteklenmiyor'); } }
+    else toast('Tam ekran desteklenmiyor');
+  };
+  if (slot.el.requestFullscreen){
+    const p = slot.el.requestFullscreen();
+    if (p && p.catch) p.catch(() => tryVideoFs());
+    if ('ontouchstart' in window){
+      setTimeout(() => { if (!document.fullscreenElement && !document.webkitFullscreenElement) tryVideoFs(); }, 350);
+    }
+  } else tryVideoFs();
 }
 function seekSlot(slot, delta){
   try {

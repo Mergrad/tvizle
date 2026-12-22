@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{if(new URLSearchParams(location.search).has('forceMobile')||(/Android/i.test(navigator.userAgent)&&('ontouchstart' in window||navigator.maxTouchPoints>0)&&window.innerWidth>=700&&window.devicePixelRatio<=1.6)){document.documentElement.classList.add('force-mobile');}}catch(e){}</script>
 <title>Tvizle — Canlı TV &amp; Radyo</title>
 <meta name="description" content="Tvizle: 157 TV kanalı, 189 radyo. Aynı anda 4 ekranda TV, arka planda radyo, sürükle-bırakla ekran değiştirme.">
 <meta name="theme-color" content="#070707">
@@ -61,9 +62,9 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
   .workspace{flex:1;height:auto;min-height:0}
   .stage-wrap{display:flex;flex-direction:column}
   .stage{flex:1;min-height:0}
-  .stage[data-layout="1"]{grid-template-rows:auto;place-items:center;align-content:center}
-  .stage[data-layout="2"]{grid-template-rows:auto;align-content:center;justify-items:center}
-  .stage[data-layout="4"]{grid-template-rows:auto auto;align-content:center;justify-items:center}
+  .stage[data-layout="1"]{grid-template-rows:auto;justify-items:center;align-content:start}
+  .stage[data-layout="2"]{grid-template-rows:auto;align-content:start;justify-items:center}
+  .stage[data-layout="4"]{grid-template-rows:auto auto;align-content:start;justify-items:center}
   .stage[data-layout="focus"]{grid-template-rows:repeat(3,minmax(0,1fr))}
   .tile{height:auto;min-height:0}
   .stage[data-layout="1"] .tile{width:min(100%,calc(var(--stageH,9999px) * 16 / 9));aspect-ratio:16/9}
@@ -525,6 +526,24 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
   .stage[data-layout="focus"]{grid-template-rows:none}
   .stage[data-layout="focus"] .tile[data-slot="0"]{grid-column:auto;grid-row:auto;aspect-ratio:16/9;min-height:0}
 }
+html.force-mobile body{padding-bottom:calc(62px + var(--safe-b))}
+html.force-mobile .main{height:auto;display:block;padding:8px 10px 14px}
+html.force-mobile .workspace{flex:none;height:auto;min-height:0;grid-template-columns:1fr;grid-template-areas:"stage" "grid"}
+html.force-mobile .stage-wrap,html.force-mobile .panel-grid{overflow:visible}
+html.force-mobile .stage-toolbar{display:flex;flex-wrap:wrap}
+html.force-mobile .layout-seg{margin:0 auto}
+html.force-mobile .stats-wrap{margin-left:auto}
+html.force-mobile .filter-row{flex-wrap:wrap}
+html.force-mobile .chips-wrap{order:3;flex-basis:100%}
+html.force-mobile .bottom-nav{display:flex}
+html.force-mobile .sc-label{display:none}
+html.force-mobile .sc-top{display:none}
+html.force-mobile .tile-sub{display:none}
+html.force-mobile .tile .vol{display:none}
+html.force-mobile .stage[data-layout="2"],html.force-mobile .stage[data-layout="4"],html.force-mobile .stage[data-layout="focus"]{grid-template-columns:1fr}
+html.force-mobile .stage[data-layout="focus"]{grid-template-rows:none}
+html.force-mobile .stage[data-layout="focus"] .tile[data-slot="0"]{grid-column:auto;grid-row:auto;aspect-ratio:16/9;min-height:0}
+html.force-mobile .tile{height:auto;min-height:0;width:100%;aspect-ratio:16/9;justify-self:stretch}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-height:480px) and (orientation:landscape){.sheet{max-height:96dvh}}
 
@@ -1815,10 +1834,18 @@ function toggleSlotQuality(slot){
   else slot.qualMenu.classList.add('hidden');
 }
 function toggleTileFullscreen(slot){
-  if (document.fullscreenElement){ document.exitFullscreen(); return; }
-  if (slot.el.requestFullscreen) slot.el.requestFullscreen().catch(() => {});
-  else if (slot.video.webkitEnterFullscreen) slot.video.webkitEnterFullscreen();
-  else toast('Tam ekran desteklenmiyor');
+  if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const tryVideoFs = () => {
+    if (slot.video.webkitEnterFullscreen){ try { slot.video.webkitEnterFullscreen(); } catch(e){ toast('Tam ekran desteklenmiyor'); } }
+    else toast('Tam ekran desteklenmiyor');
+  };
+  if (slot.el.requestFullscreen){
+    const p = slot.el.requestFullscreen();
+    if (p && p.catch) p.catch(() => tryVideoFs());
+    if ('ontouchstart' in window){
+      setTimeout(() => { if (!document.fullscreenElement && !document.webkitFullscreenElement) tryVideoFs(); }, 350);
+    }
+  } else tryVideoFs();
 }
 function seekSlot(slot, delta){
   try {
