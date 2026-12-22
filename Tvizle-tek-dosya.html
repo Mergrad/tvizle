@@ -511,6 +511,20 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
 .mini-slot.locked{opacity:.8}
 .mini-slot.drag-over{outline:2px dashed var(--amber)}
 #btnMuteAll.active{background:rgba(245,179,1,.18);border-color:rgba(245,179,1,.55)}
+@media(max-width:899px){
+  .stage-toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .stage-toolbar::-webkit-scrollbar{display:none}
+  .stage-cats,.layout-seg,.stats-wrap{flex:0 0 auto}
+  .layout-seg{margin:0}
+  .stats-wrap{margin-left:0}
+}
+@media(max-width:640px){
+  .main{padding-inline:8px}
+  .workspace{gap:8px}
+  .stage[data-layout="2"],.stage[data-layout="4"],.stage[data-layout="focus"]{grid-template-columns:1fr}
+  .stage[data-layout="focus"]{grid-template-rows:none}
+  .stage[data-layout="focus"] .tile[data-slot="0"]{grid-column:auto;grid-row:auto;aspect-ratio:16/9;min-height:0}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-height:480px) and (orientation:landscape){.sheet{max-height:96dvh}}
 
@@ -3304,6 +3318,21 @@ document.addEventListener('visibilitychange', () => {
   updateStatsBar();
 })();
 
+</script>
+<script>
+/* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
+setTimeout(function(){
+  try {
+    var tb = document.querySelector('.topbar');
+    var ok = tb && getComputedStyle(tb).position === 'sticky';
+    if (!ok){
+      var b = document.createElement('div');
+      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:76px;z-index:999;background:#7f1d1d;color:#fff;border-radius:12px;padding:12px 14px;font:14px system-ui;line-height:1.5;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+      b.innerHTML = '<b>Tvizle tek başına açılamadı</b><br>Bu index.html, yanındaki style.css ve app.js dosyalarına ihtiyaç duyar; telefonunuzda dosya yöneticisinden tek dosya olarak açıldığında bu dosyalar yüklenemiyor.<br><b>Çözüm:</b> <u>Tvizle-tek-dosya.html</u> dosyasını açın veya projeyi bir sunucudan (GitHub Pages vb.) açın.';
+      document.body.appendChild(b);
+    }
+  } catch(e){}
+}, 600);
 </script>
 </body>
 </html>

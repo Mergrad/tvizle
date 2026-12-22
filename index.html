@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=210">
+<link rel="stylesheet" href="style.css?v=220">
 <script src="vendor/hls.min.js" defer></script>
 </head>
 <body>
@@ -318,8 +318,23 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=210"></script>
-<script src="radios-data.js?v=210"></script>
-<script src="app.js?v=210" defer></script>
+<script src="channels-data.js?v=220"></script>
+<script src="radios-data.js?v=220"></script>
+<script src="app.js?v=220" defer></script>
+<script>
+/* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
+setTimeout(function(){
+  try {
+    var tb = document.querySelector('.topbar');
+    var ok = tb && getComputedStyle(tb).position === 'sticky';
+    if (!ok){
+      var b = document.createElement('div');
+      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:76px;z-index:999;background:#7f1d1d;color:#fff;border-radius:12px;padding:12px 14px;font:14px system-ui;line-height:1.5;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+      b.innerHTML = '<b>Tvizle tek başına açılamadı</b><br>Bu index.html, yanındaki style.css ve app.js dosyalarına ihtiyaç duyar; telefonunuzda dosya yöneticisinden tek dosya olarak açıldığında bu dosyalar yüklenemiyor.<br><b>Çözüm:</b> <u>Tvizle-tek-dosya.html</u> dosyasını açın veya projeyi bir sunucudan (GitHub Pages vb.) açın.';
+      document.body.appendChild(b);
+    }
+  } catch(e){}
+}, 600);
+</script>
 </body>
 </html>
