@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=190">
+<link rel="stylesheet" href="style.css?v=200">
 <script src="vendor/hls.min.js" defer></script>
 </head>
 <body>
@@ -156,6 +156,8 @@
               <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
               <span class="sc-top" title="En çok izlenen">🏆 <b id="statTop">—</b></span>
             </span>
+            <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
+            <button id="btnPresets" class="stage-guide-btn icon-big-btn" title="Sahneler (hazır ekran düzenleri)" aria-label="Sahneler">🎬</button>
             <button id="btnGuideStage" class="stage-guide-btn" title="Yayın listesi (rehber)" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg><span>Yayın listesi</span></button>
           </span>
         </div>
@@ -239,6 +241,39 @@
   <button data-nav="recent"><span><svg class="ic"><use href="#i-clock"/></svg></span>Geçmiş</button>
 </nav>
 
+<!-- İZLEME GEÇMİŞİ -->
+<div id="watchSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="İzleme geçmişi">
+  <div class="sheet watch-sheet">
+    <div class="sheet-head"><h3>📊 İzleme Geçmişi</h3><button id="closeWatch" class="icon-btn" aria-label="Kapat">✕</button></div>
+    <p class="hint" id="wlSummary">—</p>
+    <div class="wl-filters">
+      <input id="wlSearch" type="search" placeholder="Kanal ara" aria-label="Kanal ara">
+      <select id="wlMedia" aria-label="Tür"><option value="all">Tümü</option><option value="tv">TV</option><option value="radio">Radyo</option></select>
+      <select id="wlRange" aria-label="Tarih aralığı"><option value="all">Tüm zamanlar</option><option value="today">Bugün</option><option value="7">Son 7 gün</option><option value="30">Son 30 gün</option></select>
+      <select id="wlSort" aria-label="Sırala"><option value="date-desc">Tarih (yeni→eski)</option><option value="date-asc">Tarih (eski→yeni)</option><option value="dur-desc">Süre (uzun→kısa)</option><option value="dur-asc">Süre (kısa→uzun)</option></select>
+      <label class="wl-check"><input type="checkbox" id="wlGroupDay"> Güne göre grupla</label>
+      <button class="mini-btn danger" id="wlClear">🗑️ Kaydı temizle</button>
+    </div>
+    <div class="wl-table-wrap">
+      <table class="wl-table">
+        <thead><tr><th>Tarih</th><th>Kanal</th><th>Grup</th><th>Tür</th><th class="num">Süre</th></tr></thead>
+        <tbody id="wlBody"></tbody>
+      </table>
+      <div class="wl-empty hidden" id="wlEmpty">Kayıt bulunamadı. Bir kanal izlediğinizde buraya tarih ve süresiyle eklenir.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SAHNE ÖNAYARLARI -->
+<div id="presetMenu" class="group-menu preset-menu hidden" role="dialog" aria-label="Sahneler">
+  <div class="gm-head"><b>🎬 Sahneler</b><button id="pmClose" class="tile-btn" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button></div>
+  <div class="gm-new" style="margin:0 0 10px">
+    <input id="pmName" type="text" placeholder="Sahne adı (örn. Maç gecesi)" maxlength="32" aria-label="Sahne adı">
+    <button id="pmSave" class="btn btn-primary">Kaydet</button>
+  </div>
+  <div class="gm-list" id="pmList"></div>
+</div>
+
 <!-- BİLGİ -->
 <div id="infoSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Yayın bilgisi">
   <div class="sheet info-sheet">
@@ -280,8 +315,8 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=190"></script>
-<script src="radios-data.js?v=190"></script>
-<script src="app.js?v=190" defer></script>
+<script src="channels-data.js?v=200"></script>
+<script src="radios-data.js?v=200"></script>
+<script src="app.js?v=200" defer></script>
 </body>
 </html>

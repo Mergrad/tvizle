@@ -69,14 +69,41 @@ function fmtDur(sec){
   const p = n => String(n).padStart(2, '0');
   return h > 0 ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
 }
+let watchLog = [];
+try { const wl = JSON.parse(store.get('tv_watch_log', '[]')); if (Array.isArray(wl)) watchLog = wl.filter(e => e && e.u && e.d > 0); } catch(e){ watchLog = []; }
+const persistWatchLog = () => { try { store.set('tv_watch_log', JSON.stringify(watchLog.slice(0, 600))); } catch(e){} };
+const segments = {};
+function segOpen(key, ch){
+  if (!ch) return;
+  segClose(key);
+  segments[key] = { url: ch.url, name: ch.name, media: ch.media || (key === 'bg' ? 'radio' : 'tv'), group: effGroup(ch), start: Date.now(), sec: 0 };
+}
+function segClose(key, expectUrl){
+  const s = segments[key];
+  if (!s) return;
+  delete segments[key];
+  if (expectUrl && s.url !== expectUrl) return;
+  if (s.sec >= 5){
+    const prev = watchLog[0];
+    if (prev && prev.u === s.url && prev.m === s.media && (s.start - (prev.t + prev.d * 1000)) < 120000){
+      prev.d += s.sec;
+      prev.t = Math.min(prev.t, s.start);
+    } else {
+      watchLog.unshift({ t: s.start, d: s.sec, u: s.url, n: s.name, m: s.media, g: s.group });
+      if (watchLog.length > 600) watchLog.length = 600;
+    }
+    persistWatchLog();
+  }
+}
+function segCloseAll(){ Object.keys(segments).forEach(k => segClose(k)); }
 function statAdd(m, url){ const o = watchStats[m]; if (!o[url]) o[url] = { s: 0 }; o[url].s++; }
 function watchSecOf(ch){ if (!ch) return 0; const o = watchStats[ch.media || media]; return (o && o[ch.url] && o[ch.url].s) || 0; }
 function totalWatchSec(){ let t = 0; ['tv','radio'].forEach(m => Object.values(watchStats[m]).forEach(o => { t += o.s || 0; })); return t; }
 let statTickN = 0;
 function statTick(){
   let changed = false;
-  slots.forEach(s => { if (s.playing && s.item){ statAdd('tv', s.item.url); changed = true; } });
-  if (bg.playing && bg.item){ statAdd('radio', bg.item.url); changed = true; }
+  slots.forEach(s => { if (s.playing && s.item){ statAdd('tv', s.item.url); changed = true; if (segments[s.idx]) segments[s.idx].sec++; } });
+  if (bg.playing && bg.item){ statAdd('radio', bg.item.url); changed = true; if (segments.bg) segments.bg.sec++; }
   if (!changed) return;
   updateStatsBar();
   if (++statTickN % 5 === 0) persistStats();
@@ -485,6 +512,7 @@ function createTiles(){
     slots[i] = slot;
     slot.video.addEventListener('playing', () => {
       slot.playing = true; slot.wantPlay = true;
+      if (slot.item && !segments[slot.idx]) segOpen(slot.idx, slot.item);
       clearTimeout(slot.timer);
       slot.bufferEl.classList.add('hidden');
       slot.errorEl.classList.add('hidden');
@@ -495,6 +523,7 @@ function createTiles(){
       const was = slot.playing;
       slot.playing = false;
       if (!slot.suspending && slot.started) slot.wantPlay = false;
+      segClose(slot.idx, slot.item && slot.item.url);
       updateSlotUI(slot); refreshInuse(); updateWakeLock();
       if (was && slot.item && !slot.suspending) { /* duraklatıldı */ }
     });
@@ -815,6 +844,7 @@ function toggleSlotPlay(slot){
   updateSlotUI(slot);
 }
 function clearSlot(slot){
+  segClose(slot.idx);
   slot.suspending = true;
   slotDestroyStream(slot);
   slot.item = null;
@@ -834,6 +864,7 @@ function clearSlot(slot){
 }
 function setSlotItem(slot, ch, autoplay){
   if (!ch) return;
+  segClose(slot.idx);
   slot.item = ch;
   lastTv = ch;
   slot.srcList = channelSources(ch);
@@ -967,6 +998,15 @@ function setLayout(l){
       slotAttach(s, s.srcList[s.srcIdx] || s.item.url);
     }
   });
+  // yeni görünen ekranları sıradaki kanallarla otomatik doldur
+  if (media === 'tv'){
+    const used = new Set(slots.map(s => s.item && s.item.url).filter(Boolean));
+    const cand = getFiltered().filter(c => !used.has(c.url));
+    vis.forEach(idx => {
+      const s = slots[idx];
+      if (!s.item && cand.length){ const ch = cand.shift(); setSlotItem(s, ch, true); }
+    });
+  }
   if (!vis.includes(activeSlot)) activeSlot = vis[0];
   selectSlot(activeSlot);
   updateQualityButtons();
@@ -1061,6 +1101,7 @@ function startRadio(item){
     toggleBgPlay();
     return;
   }
+  segClose('bg');
   bg.item = item;
   bg.srcList = channelSources(item);
   bg.srcIdx = 0; bg.tries = 0;
@@ -1115,6 +1156,7 @@ function setBgMuted(muted){
   const v = $('#bgVol'); if (v) v.value = muted ? 0 : bg.volume;
 }
 function stopRadio(){
+  segClose('bg');
   bgDestroyStream();
   bg.item = null;
   bg.srcList = []; bg.srcIdx = 0; bg.tries = 0;
@@ -1132,11 +1174,13 @@ function updateBgUI(){
 }
 bgVideo.addEventListener('playing', () => {
   bg.playing = true; clearTimeout(bg.timer);
+  if (bg.item && !segments.bg) segOpen('bg', bg.item);
   $('#bgStatus').textContent = bg.item ? (effGroup(bg.item) + ' • Çalıyor') : '';
   updateBgUI(); refreshInuse(); updateWakeLock();
 });
 bgVideo.addEventListener('pause', () => {
   bg.playing = false;
+  segClose('bg', bg.item && bg.item.url);
   if (bg.item && $('#bgStatus').textContent.includes('Çalıyor')) $('#bgStatus').textContent = effGroup(bg.item);
   updateBgUI(); refreshInuse(); updateWakeLock();
 });
@@ -1887,6 +1931,162 @@ $('#btnOpenGuide').onclick = () => {
 };
 $('#guideChannel').onclick = () => { const ch = guideCh; if (ch){ closeGuide(); openInfoFor(ch); } };
 
+/* ================= izleme geçmişi paneli ================= */
+function wlFiltered(){
+  const q = ($('#wlSearch').value || '').trim().toLocaleLowerCase('tr-TR');
+  const med = $('#wlMedia').value;
+  const rng = $('#wlRange').value;
+  const now = Date.now();
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  let from = 0;
+  if (rng === 'today') from = dayStart.getTime();
+  else if (rng === '7') from = now - 7 * 864e5;
+  else if (rng === '30') from = now - 30 * 864e5;
+  let list = watchLog.filter(e => (!from || e.t >= from) && (med === 'all' || e.m === med) && (!q || e.n.toLocaleLowerCase('tr-TR').includes(q)));
+  const sort = $('#wlSort').value;
+  if (sort === 'date-asc') list = [...list].sort((a, b) => a.t - b.t);
+  else if (sort === 'dur-desc') list = [...list].sort((a, b) => b.d - a.d);
+  else if (sort === 'dur-asc') list = [...list].sort((a, b) => a.d - b.d);
+  else list = [...list].sort((a, b) => b.t - a.t);
+  return list;
+}
+function renderWatchLog(){
+  const list = wlFiltered();
+  const totalAll = watchLog.reduce((a, e) => a + e.d, 0);
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const todaySec = watchLog.filter(e => e.t >= dayStart.getTime()).reduce((a, e) => a + e.d, 0);
+  const uni = new Set(watchLog.map(e => e.u)).size;
+  $('#wlSummary').textContent = 'Toplam ' + fmtDur(totalAll) + ' • Bugün ' + fmtDur(todaySec) + ' • ' + uni + ' farklı kanal/radyo • ' + watchLog.length + ' kayıt (son 600 oturum)';
+  $('#wlEmpty').classList.toggle('hidden', list.length > 0);
+  const body = $('#wlBody');
+  body.innerHTML = '';
+  const groupDay = $('#wlGroupDay').checked;
+  const mkRow = e => {
+    const tr = document.createElement('tr');
+    const d = new Date(e.t);
+    tr.innerHTML = '<td>' + esc(d.toLocaleDateString('tr-TR') + ' ' + fmtTime(e.t)) + '</td>' +
+      '<td><span class="wl-ch"><span class="gdot" style="--gc:' + groupColor(e.g || 'Genel') + ';background:' + groupColor(e.g || 'Genel') + '"></span>' + esc(e.n) + '</span></td>' +
+      '<td>' + esc(e.g || '—') + '</td><td>' + (e.m === 'radio' ? '📻 Radyo' : '📺 TV') + '</td>' +
+      '<td class="num">' + fmtDur(e.d) + '</td>';
+    return tr;
+  };
+  if (!groupDay){
+    list.forEach(e => body.appendChild(mkRow(e)));
+  } else {
+    const byDay = new Map();
+    list.forEach(e => {
+      const day = new Date(e.t).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push(e);
+    });
+    byDay.forEach((items, day) => {
+      const sub = items.reduce((a, e) => a + e.d, 0);
+      const htr = document.createElement('tr');
+      htr.className = 'wl-day';
+      htr.innerHTML = '<td colspan="4">' + esc(day) + '</td><td class="num">' + fmtDur(sub) + '</td>';
+      body.appendChild(htr);
+      items.forEach(e => body.appendChild(mkRow(e)));
+    });
+  }
+}
+function openWatchLog(){
+  segCloseAll(); persistWatchLog();
+  renderWatchLog();
+  $('#watchSheet').classList.remove('hidden');
+  const c = $('#closeWatch'); if (c) c.focus({ preventScroll: true });
+}
+$('#btnWatchLog').onclick = openWatchLog;
+$('#closeWatch').onclick = () => $('#watchSheet').classList.add('hidden');
+$('#watchSheet').addEventListener('click', e => { if (e.target.id === 'watchSheet') $('#watchSheet').classList.add('hidden'); });
+['wlSearch','wlMedia','wlRange','wlSort','wlGroupDay'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el){ el.addEventListener('input', renderWatchLog); el.addEventListener('change', renderWatchLog); }
+});
+$('#wlClear').onclick = () => {
+  watchLog = [];
+  persistWatchLog();
+  renderWatchLog();
+  toast('İzleme geçmişi temizlendi');
+};
+
+/* ================= sahne önayarları ================= */
+let presets = [];
+try { const pr = JSON.parse(store.get('tv_presets', '[]')); if (Array.isArray(pr)) presets = pr.filter(p => p && p.name && Array.isArray(p.items)); } catch(e){ presets = []; }
+const persistPresets = () => store.set('tv_presets', JSON.stringify(presets.slice(0, 20)));
+function applyPreset(p){
+  if (media !== 'tv') switchMedia('tv');
+  const filled = p.items.map((u, i) => u ? i : -1).filter(i => i >= 0);
+  const need = filled.length ? Math.max(...filled) : -1;
+  setLayout(need >= 3 ? '4' : need === 1 ? '2' : '1');
+  p.items.forEach((u, i) => {
+    if (!u) return;
+    const ch = channels.find(c => c.url === u);
+    if (ch) setSlotItem(slots[i], ch, true);
+  });
+  hidePresetMenu();
+  toast('🎬 Sahne yüklendi: ' + p.name);
+}
+function favPreset(p){
+  let n = 0;
+  p.items.forEach(u => {
+    if (u && !favStores.tv.has(u)){ favStores.tv.add(u); n++; }
+  });
+  if (n){ persistFavs('tv'); buildChips(); render(); }
+  toast(n ? ('⭐ ' + n + ' kanal favorilere eklendi') : 'Bu sahnedeki kanallar zaten favorilerde');
+}
+function renderPresetMenu(){
+  const list = $('#pmList');
+  list.innerHTML = '';
+  if (!presets.length){
+    list.innerHTML = '<div class="wl-empty" style="padding:16px 8px">Henüz sahne yok.<br>Ekranları düzenleyip yukarıdan kaydedin.</div>';
+    return;
+  }
+  presets.forEach((p, idx) => {
+    const row = document.createElement('div');
+    row.className = 'pm-row';
+    const names = p.items.map(u => { const c = channels.find(x => x.url === u); return c ? c.name : null; }).filter(Boolean).join(' · ') || '—';
+    row.innerHTML = '<div class="pm-top"><span class="pm-name">' + esc(p.name) + '</span></div>' +
+      '<div class="pm-chs">' + esc(names) + '</div>' +
+      '<div class="pm-btns">' +
+      '<button class="mini-btn pm-load">▶ Yükle</button>' +
+      '<button class="mini-btn pm-fav" title="Kanalları favorilere ekle">⭐</button>' +
+      '<button class="mini-btn pm-up" title="Yukarı taşı" aria-label="Yukarı">↑</button>' +
+      '<button class="mini-btn pm-down" title="Aşağı taşı" aria-label="Aşağı">↓</button>' +
+      '<button class="mini-btn danger pm-del" title="Sahneyi sil" aria-label="Sil">🗑</button></div>';
+    row.querySelector('.pm-load').onclick = () => applyPreset(p);
+    row.querySelector('.pm-fav').onclick = () => favPreset(p);
+    row.querySelector('.pm-del').onclick = () => { presets.splice(idx, 1); persistPresets(); renderPresetMenu(); toast('Sahne silindi'); };
+    row.querySelector('.pm-up').onclick = () => { if (idx > 0){ [presets[idx - 1], presets[idx]] = [presets[idx], presets[idx - 1]]; persistPresets(); renderPresetMenu(); } };
+    row.querySelector('.pm-down').onclick = () => { if (idx < presets.length - 1){ [presets[idx + 1], presets[idx]] = [presets[idx], presets[idx + 1]]; persistPresets(); renderPresetMenu(); } };
+    list.appendChild(row);
+  });
+}
+function showPresetMenu(){
+  renderPresetMenu();
+  $('#presetMenu').classList.remove('hidden');
+}
+function hidePresetMenu(){ const m = $('#presetMenu'); if (m) m.classList.add('hidden'); }
+$('#btnPresets').onclick = () => { $('#presetMenu').classList.contains('hidden') ? showPresetMenu() : hidePresetMenu(); };
+$('#pmClose').onclick = hidePresetMenu;
+$('#pmSave').onclick = () => {
+  const nameEl = $('#pmName');
+  const name = (nameEl.value || '').trim().slice(0, 32);
+  if (!name){ toast('Önce sahne adı yazın'); return; }
+  const items = slots.map(s => (s.item && !isRadioItem(s.item)) ? s.item.url : null);
+  if (!items.some(Boolean)){ toast('Kaydedilecek kanal yok — önce ekranlara kanal yükleyin'); return; }
+  presets.unshift({ id: Date.now(), name, items });
+  if (presets.length > 20) presets.length = 20;
+  persistPresets();
+  nameEl.value = '';
+  renderPresetMenu();
+  toast('🎬 Sahne kaydedildi: ' + name);
+};
+$('#pmName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#pmSave').click(); } });
+document.addEventListener('click', e => {
+  const m = $('#presetMenu');
+  if (m && !m.classList.contains('hidden') && !e.target.closest('#presetMenu,#btnPresets')) hidePresetMenu();
+});
+
 /* ================= ayarlar ================= */
 function openSettings(){
   $('#settingsPanel').classList.remove('hidden');
@@ -1929,6 +2129,7 @@ $('#clearData').onclick = () => {
   ['tv','radio'].forEach(m => { favStores[m].clear(); recentStores[m] = []; persistFavs(m); persistRecent(m); });
   collapsed.clear(); persistCollapsed();
   watchStats = { tv:{}, radio:{} }; persistStats(); updateStatsBar();
+  watchLog = []; persistWatchLog();
   slots.forEach(updateSlotUI);
   buildChips(); render();
   toast('Favoriler, geçmiş, grup durumu ve istatistikler temizlendi');
@@ -2005,7 +2206,7 @@ document.addEventListener('keydown', e => {
   const tag = document.activeElement ? document.activeElement.tagName : '';
   const typing = /INPUT|TEXTAREA|SELECT/.test(tag);
   if (e.key === 'Escape'){
-    ['settingsPanel','infoSheet','guidePanel'].forEach(id => $('#' + id).classList.add('hidden'));
+    ['settingsPanel','infoSheet','guidePanel','watchSheet'].forEach(id => $('#' + id).classList.add('hidden'));
     slots.forEach(s => s.qualMenu.classList.add('hidden'));
     return;
   }
@@ -2135,9 +2336,12 @@ document.addEventListener('visibilitychange', () => {
   setLayout(layout);
   if (media === 'tv' && channels.length){
     // ilk ekran hazır beklesin (otomatik başlatma yok — kullanıcı tıklayınca başlar)
-    setSlotItem(slots[0], channels[0], false);
+    const firstCh = channels.find(c => !hiddenSet('tv').has(c.url)) || channels[0];
+    setSlotItem(slots[0], firstCh, true);
   }
   if (media === 'radio'){
+    const fr = radios.find(c => !hiddenSet('radio').has(c.url));
+    if (fr) startRadio(fr);
     stageEl.classList.add('hidden');
     $('#radioStage').classList.remove('hidden');
     const tb = document.querySelector('.stage-toolbar');
@@ -2150,11 +2354,14 @@ document.addEventListener('visibilitychange', () => {
 
   buildChips(); render(); updateCounts(); updateRadioStage(); updateLoading();
   loadChannels(false).then(() => {
-    if (media === 'tv' && channels.length && slots[0] && !slots[0].item) setSlotItem(slots[0], channels[0], false);
+    if (media === 'tv' && channels.length && slots[0] && !slots[0].item){
+      const fc = channels.find(c => !hiddenSet('tv').has(c.url)) || channels[0];
+      setSlotItem(slots[0], fc, true);
+    }
     return loadRadios(false);
   }).then(initEpg).catch(() => initEpg());
   setInterval(refreshEpgRows, 60000);
   setInterval(statTick, 1000);
-  window.addEventListener('beforeunload', persistStats);
+  window.addEventListener('beforeunload', () => { segCloseAll(); persistStats(); });
   updateStatsBar();
 })();
