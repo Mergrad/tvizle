@@ -54,6 +54,34 @@ const persistCollapsed = () => store.set('tv_collapsed', JSON.stringify([...coll
 let groupOverrides = { tv:{}, radio:{} };
 try { const go = JSON.parse(store.get('tv_group_overrides', '{}')); if (go && typeof go === 'object'){ if (go.tv && typeof go.tv === 'object') groupOverrides.tv = go.tv; if (go.radio && typeof go.radio === 'object') groupOverrides.radio = go.radio; } } catch(e){}
 const persistGroupOverrides = () => store.set('tv_group_overrides', JSON.stringify(groupOverrides));
+let customGroupOrder = { tv: [], radio: [] };
+try { const co = JSON.parse(store.get('tv_group_order', '{}')); if (co && typeof co === 'object'){ if (Array.isArray(co.tv)) customGroupOrder.tv = co.tv.filter(g => typeof g === 'string'); if (Array.isArray(co.radio)) customGroupOrder.radio = co.radio.filter(g => typeof g === 'string'); } } catch(e){}
+const persistGroupOrder = () => store.set('tv_group_order', JSON.stringify(customGroupOrder));
+function orderedGroups(present, m){
+  const mm = m || media;
+  const base = mm === 'radio' ? RADIO_GROUP_ORDER : TV_GROUP_ORDER;
+  const out = [];
+  (customGroupOrder[mm] || []).forEach(g => { if (present.includes(g) && !out.includes(g)) out.push(g); });
+  base.forEach(g => { if (present.includes(g) && !out.includes(g)) out.push(g); });
+  present.forEach(g => { if (!out.includes(g)) out.push(g); });
+  return out;
+}
+function moveGroupOrder(m, g, dir){
+  const present = [...new Set(getAll(m).map(c => effGroup(c)).concat(customGroups[m] || []))];
+  const ord = orderedGroups(present, m);
+  const i = ord.indexOf(g);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= ord.length) return;
+  [ord[i], ord[j]] = [ord[j], ord[i]];
+  customGroupOrder[m] = ord;
+  persistGroupOrder();
+}
+function groupOrderIndexMap(m){
+  const present = [...new Set(getAll(m).map(c => effGroup(c)))];
+  const ord = orderedGroups(present, m);
+  const map = new Map(ord.map((g, i) => [g, i]));
+  return g => (map.has(g) ? map.get(g) : 99);
+}
 let hiddenStores = { tv:new Set(), radio:new Set() };
 try { hiddenStores.tv = new Set(JSON.parse(store.get('tv_hidden_tv', '[]'))); } catch(e){}
 try { hiddenStores.radio = new Set(JSON.parse(store.get('tv_hidden_radio', '[]'))); } catch(e){}
@@ -461,26 +489,25 @@ function tileHTML(i){
   '<div class="tile-empty"><div class="te-logo">TV</div><div class="te-name">Kanal seçilmedi</div><div class="te-sub">Listeden veya ızgaradan kanal seçin</div><button class="te-play" data-act="play" aria-label="Oynat">' + svgIcon('play') + '</button></div>' +
   '<div class="tile-buffer hidden"><span class="spinner"></span></div>' +
   '<div class="tile-error hidden"><div class="te-t">📡</div><p class="te-msg">Yayın açılamadı.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
-  '<span class="tile-slot-tag">EKRAN ' + (i + 1) + '</span>' +
-  '<span class="tile-time" title="Bu oturum / toplam izleme — sürükleyebilirsiniz">⏱ 00:00</span>' +
+  '<div class="tile-topleft"><span class="tile-slot-tag">EKRAN ' + (i + 1) + '</span><span class="live-badge"><span class="live-dot"></span>CANLI</span></div>' +
+  '<div class="tile-navbtns"><button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button><button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button></div>' +
+  '<div class="tile-timebar">⏱ 00:00</div>' +
+  '<div class="tile-seekhint"></div>' +
   '<div class="tile-top"><img class="tile-logo hidden" alt=""><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
   '<button class="tile-btn drag-handle" data-act="drag" title="Sürükleyerek ekranları değiştir" aria-label="Ekranı sürükle">' + svgIcon('move') + '</button>' +
   '<button class="tile-btn fav" data-act="fav" title="Favori" aria-label="Favori">☆</button>' +
-  '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button></div>' +
+  '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button>' +
+  '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
+  '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button></div>' +
   '<div class="tile-bottom">' +
-    '<button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button>' +
     '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
-    '<button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button>' +
-    '<button class="tile-btn seek-btn" data-act="seekback" title="10 saniye geri" aria-label="10 saniye geri">-10</button>' +
-    '<button class="tile-btn seek-btn" data-act="seekfwd" title="10 saniye ileri" aria-label="10 saniye ileri">+10</button>' +
-    '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button>' +
-    '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
     '<input class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ekran sesi">' +
-    '<span class="live-badge"><span class="live-dot"></span>CANLI</span><span class="spacer"></span>' +
+    '<span class="spacer"></span>' +
     '<button class="tile-btn qual hidden" data-act="quality" aria-label="Kalite">' + svgIcon('sliders') + ' <span class="q-label">Otomatik</span></button>' +
     '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
     '<button class="tile-btn" data-act="full" aria-label="Tam ekran">' + svgIcon('full') + '</button>' +
   '</div>' +
+  '<div class="tile-progress" title="İleri/geri sar"><div class="tp-track"></div><div class="tp-fill"></div></div>' +
   '<div class="quality-menu hidden"><div class="qm-head">Yayın Kalitesi</div><div class="qm-list"></div></div>';
 }
 function createTiles(){
@@ -511,7 +538,11 @@ function createTiles(){
       pipBtn: el.querySelector('.pipbtn'),
       qualMenu: el.querySelector('.quality-menu'),
       qList: el.querySelector('.qm-list'),
-      timeEl: el.querySelector('.tile-time'),
+      timeEl: el.querySelector('.tile-timebar'),
+      seekHintEl: el.querySelector('.tile-seekhint'),
+      progressEl: el.querySelector('.tile-progress'),
+      progFill: el.querySelector('.tp-fill'),
+      hintT: null, scrubbing: false,
       speedLabel: el.querySelector('.speed-label'),
       item: null, hls: null, levels: [],
       srcList: [], srcIdx: 0, tries: 0,
@@ -543,6 +574,31 @@ function createTiles(){
       if (!slot.video.getAttribute('src')) return;
       slotFatal(slot, {});
     });
+    slot.video.addEventListener('timeupdate', () => { if (!slot.scrubbing) updateTileProgress(slot); });
+    if (slot.progressEl){
+      const progSeek = ev => {
+        const r = slot.progressEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width)));
+        try {
+          const d = slot.video.duration;
+          if (isFinite(d) && d > 0) slot.video.currentTime = ratio * d;
+          else if (slot.video.buffered.length){
+            const s = slot.video.buffered.start(0), en = slot.video.buffered.end(slot.video.buffered.length - 1);
+            slot.video.currentTime = s + ratio * (en - s);
+          } else toast('Bu yayında sarma yok (canlı)');
+        } catch(err){}
+        updateTileProgress(slot);
+      };
+      slot.progressEl.addEventListener('pointerdown', ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        slot.scrubbing = true;
+        progSeek(ev);
+        const mv = e2 => progSeek(e2);
+        const up = () => { slot.scrubbing = false; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+        window.addEventListener('pointermove', mv);
+        window.addEventListener('pointerup', up);
+      });
+    }
     slot.vol.addEventListener('input', e => {
       slot.volume = Number(e.target.value);
       slot.video.volume = slot.volume;
@@ -564,7 +620,7 @@ function createTiles(){
     }
     if (e.target.closest('input,.quality-menu')) return;
     if (Date.now() < suppressClickUntil) return;
-    if (e.detail >= 2){ selectSlot(slot.idx); toggleTileFullscreen(slot); return; }
+    if (e.detail >= 2){ selectSlot(slot.idx); dblTapAction(slot, e.clientX); return; }
     selectSlot(slot.idx);
     const wasOn = stageEl.classList.contains('ui-on');
     pokeUI();
@@ -596,7 +652,7 @@ stageEl.addEventListener('pointerup', e => {
   if (lastTap.slot === idx && now - lastTap.t < 350){
     lastTap = { t: 0, slot: -1 };
     suppressClickUntil = now + 450;
-    toggleTileFullscreen(slots[idx]);
+    dblTapAction(slots[idx], e.clientX);
   } else {
     lastTap = { t: now, slot: idx };
   }
@@ -986,6 +1042,33 @@ function toggleTileFullscreen(slot){
     }
   } else tryVideoFs();
 }
+function showSeekHint(slot, text){
+  if (!slot.seekHintEl) return;
+  slot.seekHintEl.textContent = text;
+  slot.seekHintEl.classList.add('show');
+  clearTimeout(slot.hintT);
+  slot.hintT = setTimeout(() => slot.seekHintEl.classList.remove('show'), 750);
+}
+function dblTapAction(slot, clientX){
+  const r = slot.el.getBoundingClientRect();
+  const rel = (clientX - r.left) / Math.max(1, r.width);
+  if (rel < 0.34){ seekSlot(slot, -10); showSeekHint(slot, '⏪ -10 sn'); }
+  else if (rel > 0.66){ seekSlot(slot, 10); showSeekHint(slot, '⏩ +10 sn'); }
+  else toggleTileFullscreen(slot);
+}
+function updateTileProgress(slot){
+  if (!slot.progFill) return;
+  const v = slot.video;
+  let pct = 0;
+  try {
+    if (isFinite(v.duration) && v.duration > 0) pct = (v.currentTime / v.duration) * 100;
+    else if (v.buffered.length){
+      const s = v.buffered.start(0), en = v.buffered.end(v.buffered.length - 1);
+      if (en > s) pct = ((v.currentTime - s) / (en - s)) * 100;
+    }
+  } catch(e){}
+  slot.progFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+}
 function seekSlot(slot, delta){
   try {
     const d = slot.video.duration;
@@ -1028,11 +1111,7 @@ function panelOrderList(){
   if (!isGroupedView() || !list.length) return list;
   const byGroup = new Map();
   list.forEach(ch => { const g = effGroup(ch); if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(ch); });
-  const order = groupOrder();
-  const groups = [...byGroup.keys()].sort((a, b) => {
-    const ia = order.indexOf(a), ib = order.indexOf(b);
-    return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || a.localeCompare(b, 'tr');
-  });
+  const groups = orderedGroups([...byGroup.keys()]);
   const out = [];
   groups.forEach(g => { if (!collapsed.has(media + ':' + g)) out.push(...byGroup.get(g)); });
   return out.length ? out : list;
@@ -1297,10 +1376,10 @@ function applySort(list){
   else if (sortMode === 'za') arr.sort((a, b) => -byName(a, b));
   else if (sortMode === 'favfirst') arr.sort((a, b) => ((favSet().has(b.url) ? 1 : 0) - (favSet().has(a.url) ? 1 : 0)) || byName(a, b));
   else if (sortMode === 'recentfirst') arr.sort((a, b) => ((recentRank.has(a.url) ? recentRank.get(a.url) : 9999) - (recentRank.has(b.url) ? recentRank.get(b.url) : 9999)));
-  else if (sortMode === 'group') arr.sort((a, b) => {
-    const ga = order.indexOf(effGroup(a)), gb = order.indexOf(effGroup(b));
-    return ((ga < 0 ? 99 : ga) - (gb < 0 ? 99 : gb)) || byName(a, b);
-  });
+  else if (sortMode === 'group'){
+    const gi = groupOrderIndexMap(media);
+    arr.sort((a, b) => (gi(effGroup(a)) - gi(effGroup(b))) || byName(a, b));
+  }
   else if (sortMode === 'onair') arr.sort((a, b) => {
     const ia = isRadioItem(a) ? (bg.item && bg.item.url === a.url ? 1 : 0) : (tvInUse(a.url) ? 1 : 0);
     const ib = isRadioItem(b) ? (bg.item && bg.item.url === b.url ? 1 : 0) : (tvInUse(b.url) ? 1 : 0);
@@ -1503,10 +1582,7 @@ function mediaGroups(m){
   const set = new Set(customGroups[m] || []);
   getAll(m).forEach(c => set.add(effGroup(c)));
   const order = m === 'radio' ? RADIO_GROUP_ORDER : TV_GROUP_ORDER;
-  return [...set].sort((a, b) => {
-    const ia = order.indexOf(a), ib = order.indexOf(b);
-    return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || a.localeCompare(b, 'tr');
-  });
+  return orderedGroups([...set], m);
 }
 let groupMenuTarget = null;
 function showGroupMenu(ch){
@@ -1529,7 +1605,16 @@ function showGroupMenu(ch){
       if (ch) assignGroup(ch, g);
       hideGroupMenu();
     };
-    list.appendChild(b);
+    const row = document.createElement('div');
+    row.className = 'gm-row';
+    const upBtn = document.createElement('button');
+    upBtn.className = 'gm-move'; upBtn.textContent = '↑'; upBtn.title = 'Grubu yukarı taşı';
+    upBtn.onclick = e => { e.stopPropagation(); moveGroupOrder(m, g, -1); buildChips(); render(); showGroupMenu(ch); };
+    const dnBtn = document.createElement('button');
+    dnBtn.className = 'gm-move'; dnBtn.textContent = '↓'; dnBtn.title = 'Grubu aşağı taşı';
+    dnBtn.onclick = e => { e.stopPropagation(); moveGroupOrder(m, g, 1); buildChips(); render(); showGroupMenu(ch); };
+    row.append(b, upBtn, dnBtn);
+    list.appendChild(row);
   });
   const defBtn = $('#gmDefault');
   const hasOverride = ch && groupOverrides[ch.media || media] && groupOverrides[ch.media || media][ch.url];
@@ -1651,11 +1736,7 @@ function render(){
       if (!byGroup.has(g)) byGroup.set(g, []);
       byGroup.get(g).push(ch);
     });
-    const order = groupOrder();
-    const groups = [...byGroup.keys()].sort((a, b) => {
-      const ia = order.indexOf(a), ib = order.indexOf(b);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'tr');
-    });
+    const groups = orderedGroups([...byGroup.keys()]);
     groups.forEach(g => {
       const items = byGroup.get(g);
       const key = media + ':' + g;
@@ -1734,12 +1815,8 @@ function buildChips(){
   const allVis = all.filter(c => !hidAll.has(c.url));
   const counts = new Map();
   allVis.forEach(c => { const g = effGroup(c); counts.set(g, (counts.get(g) || 0) + 1); });
-  const order = groupOrder();
   (customGroups[media] || []).forEach(g => { if (!counts.has(g)) counts.set(g, 0); });
-  const groups = [...counts.keys()].sort((a, b) => {
-    const ia = order.indexOf(a), ib = order.indexOf(b);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'tr');
-  });
+  const groups = orderedGroups([...counts.keys()]);
   const defs = [
     { label:'Tümü', count: allVis.length, color:'#e50914' },
     /* Favoriler / Son İzlenen / Silinen: sahne satırının solundaki düğmelerden seçilir */
@@ -1756,6 +1833,24 @@ function buildChips(){
       buildChips(); render();
       const gp0 = $('#gridPanel'); if (gp0) gp0.scrollTo({ top: 0 });
     };
+    if (def.label !== 'Tümü'){
+      b.draggable = true;
+      b.dataset.group = def.label;
+      b.addEventListener('dragstart', e => { b.classList.add('dragging'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', def.label); } catch(err){} });
+      b.addEventListener('dragend', () => {
+        b.classList.remove('dragging');
+        customGroupOrder[media] = [...bar.querySelectorAll('.chip[data-group]')].map(x => x.dataset.group);
+        persistGroupOrder();
+        buildChips(); render();
+      });
+      b.addEventListener('dragover', e => {
+        e.preventDefault();
+        const dragging = bar.querySelector('.chip.dragging');
+        if (!dragging || dragging === b) return;
+        const rect = b.getBoundingClientRect();
+        if ((e.clientX - rect.left) > rect.width / 2) b.after(dragging); else b.before(dragging);
+      });
+    }
     bar.appendChild(b);
   });
 }
