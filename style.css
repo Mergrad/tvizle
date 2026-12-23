@@ -587,5 +587,25 @@ body.sort-mode .ch-card:active{cursor:grabbing}
 }
 .stage-cat{padding:7px 9px}
 .stage-cat .cat-count{padding:1px 5px;font-size:9.5px}
+.tile-controls{position:absolute;left:0;right:0;bottom:14px;z-index:7;display:flex;align-items:center;gap:6px;padding:7px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;opacity:0;pointer-events:none;transition:opacity .18s;overflow-x:auto;scrollbar-width:none}
+.tile-controls::-webkit-scrollbar{display:none}
+.tile-controls .tile-titlewrap{flex:1 1 auto;min-width:56px}
+.ctl-group{display:flex;gap:4px;align-items:center;border-radius:12px;padding:4px;flex:0 0 auto}
+.ctl-play{background:rgba(229,9,20,.2)}
+.ctl-audio{background:rgba(59,130,246,.2)}
+.ctl-view{background:rgba(255,255,255,.1)}
+.stage.ui-on .tile-controls,.tile:hover .tile-controls,.tile:focus-within .tile-controls{opacity:1;pointer-events:auto}
+.tile-btn{min-width:42px;height:42px}
+.tile-btn .ic{width:22px;height:22px}
+.tile-controls .vol{width:64px}
+.tile-statsbox{bottom:104px}
+@media(min-width:641px){
+  .tile-btn{min-width:54px;height:54px}
+  .tile-btn .ic{width:28px;height:28px}
+  .tile-controls .vol{width:96px}
+}
+@media(max-width:899px){
+  .stage[data-layout="1"] .tile{height:calc(100dvh - 340px);min-height:200px;aspect-ratio:auto}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-height:480px) and (orientation:landscape){.sheet{max-height:96dvh}}
