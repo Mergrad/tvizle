@@ -20,7 +20,7 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=251">
+<link rel="stylesheet" href="style.css?v=260">
 <script src="vendor/hls.min.js" defer></script>
 </head>
 <body>
@@ -141,9 +141,9 @@
       <section class="stage-wrap" id="stageWrap" aria-label="İzleme ekranı">
         <div class="stage-toolbar">
           <div class="stage-cats" role="group" aria-label="Özel alanlar">
-            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="sc-label">Son İzlenen</span> <span class="cat-count" id="catRecentCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="sc-label">Favoriler</span> <span class="cat-count" id="catFavCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="sc-label">Silinen</span> <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
+            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
           </div>
           <div class="layout-seg" role="group" aria-label="Ekran yerleşimi">
             <button data-layout="1" title="Tek ekran" aria-label="Tek ekran"><span class="mini-diagram d1"><i></i></span></button>
@@ -158,14 +158,15 @@
 
 
         <div class="stage-toolbar2">
+        </div>
+
+        <div class="stage-toolbar2">
           <button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button>
           <button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button>
           <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
           <button id="btnPresets" class="stage-guide-btn icon-big-btn" title="Sahneler (hazır ekran düzenleri)" aria-label="Sahneler">🎬</button>
-        </div>
-
-        <div class="stage-toolbar2">
           <button id="btnGuideStage" class="stage-guide-btn icon-big-btn" title="Yayın listesi (rehber)" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg></button>
+          <span id="statsHome" style="display:contents"></span>
           <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
               <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
@@ -214,6 +215,10 @@
       <aside class="panel panel-grid" id="gridPanel" aria-label="Kanal ve radyo listesi">
         <div class="panel-head">
           <button class="mini-btn icon-only" id="btnNewGroup" title="Yeni grup oluştur" aria-label="Yeni grup oluştur"><svg class="ic"><use href="#i-tag"/></svg></button>
+          <button class="mini-btn icon-only" id="btnSortMode" title="Kanal sıralama modu (sürükle veya ↑↓ ile sırala)" aria-label="Sıralama modu">↕</button>
+          <button class="mini-btn icon-only hidden" id="btnSaveOrder" title="Sıralamayı kaydet (ana sıralama yap)" aria-label="Sıralamayı kaydet">💾</button>
+          <button class="mini-btn icon-only hidden" id="btnResetOrder" title="Manuel sıralamayı sıfırla" aria-label="Sıralamayı sıfırla">↩</button>
+          <button class="mini-btn icon-only hidden" id="btnCancelOrder" title="Sıralamayı iptal et" aria-label="Sıralamayı iptal et"><svg class="ic"><use href="#i-close"/></svg></button>
           <h2 id="gridTitle">Kanallar</h2>
           <button class="count-pill count-toggle" id="btnGrouped" aria-pressed="true" title="Gruplara ayır / düz liste">157 kanal</button>
           <span class="spacer"></span>
@@ -222,7 +227,7 @@
           <button class="mini-btn hidden" id="btnLockHidden" title="Silinen alanını kilitle / aç">🔒 Kilitle</button>
           <button class="mini-btn icon-only expand-btn hidden" id="btnExpandAll" title="Tüm grupları aç/kapat" aria-label="Tüm grupları aç/kapat"></button>
         </div>
-        <div class="slot-strip" id="slotStrip" aria-label="Aktif ekranlar"></div>
+        <div class="slot-strip-wrap"><div class="slot-strip" id="slotStrip" aria-label="Aktif ekranlar"></div><button id="btnPlayPinned" class="mini-btn icon-only play-pinned" title="Sabitlenen ekranları oynat" aria-label="Sabitlenenleri oynat"><svg class="ic"><use href="#i-play"/></svg></button></div>
         <section class="tile-grid" id="tileGrid"></section>
         <div class="hidden-lock hidden" id="hiddenLocked"><div class="empty-icon">🔒</div><h3>Silinen kilitli</h3><p>Gizlenen kanal ve radyolar kilit açıkken görünür.</p><button class="btn btn-primary" id="btnUnlockHidden">🔓 Kilidi aç</button></div>
         <div class="grid-empty hidden" id="gridEmpty">
@@ -326,9 +331,9 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=251"></script>
-<script src="radios-data.js?v=251"></script>
-<script src="app.js?v=251" defer></script>
+<script src="channels-data.js?v=260"></script>
+<script src="radios-data.js?v=260"></script>
+<script src="app.js?v=260" defer></script>
 <script>
 /* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
 setTimeout(function(){

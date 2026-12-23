@@ -54,6 +54,68 @@ const persistCollapsed = () => store.set('tv_collapsed', JSON.stringify([...coll
 let groupOverrides = { tv:{}, radio:{} };
 try { const go = JSON.parse(store.get('tv_group_overrides', '{}')); if (go && typeof go === 'object'){ if (go.tv && typeof go.tv === 'object') groupOverrides.tv = go.tv; if (go.radio && typeof go.radio === 'object') groupOverrides.radio = go.radio; } } catch(e){}
 const persistGroupOverrides = () => store.set('tv_group_overrides', JSON.stringify(groupOverrides));
+let manualOrder = { tv: {}, radio: {} };
+try { const mo = JSON.parse(store.get('tv_manual_order', '{}')); if (mo && typeof mo === 'object'){ if (mo.tv && typeof mo.tv === 'object') manualOrder.tv = mo.tv; if (mo.radio && typeof mo.radio === 'object') manualOrder.radio = mo.radio; } } catch(e){}
+const persistManualOrder = () => store.set('tv_manual_order', JSON.stringify(manualOrder));
+function applyManualOrder(list){
+  if (sortMode !== 'default' || !list.length) return list;
+  const mo = manualOrder[media] || {};
+  const groupsSeen = [];
+  const byG = new Map();
+  list.forEach(ch => {
+    const g = effGroup(ch);
+    if (!byG.has(g)){ byG.set(g, []); groupsSeen.push(g); }
+    byG.get(g).push(ch);
+  });
+  const out = [];
+  groupsSeen.forEach(g => {
+    const arr = byG.get(g);
+    const ord = mo[g];
+    if (Array.isArray(ord) && ord.length){
+      const rank = new Map(ord.map((u, i) => [u, i]));
+      arr.sort((a, b) => ((rank.has(a.url) ? rank.get(a.url) : 9999) - (rank.has(b.url) ? rank.get(b.url) : 9999)));
+    }
+    out.push(...arr);
+  });
+  return out;
+}
+let orderEdit = false;
+function setSortMode(on){
+  orderEdit = on;
+  document.body.classList.toggle('sort-mode', on);
+  const sm = $('#btnSortMode');
+  if (sm){ sm.classList.toggle('active-sort', on); sm.title = on ? 'Sıralama modu açık — kaydetmek için 💾 düğmesini kullanın' : 'Kanal sıralama modu'; }
+  ['btnSaveOrder', 'btnResetOrder', 'btnCancelOrder'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.toggle('hidden', !on); });
+}
+function moveCardInDom(card, dir){
+  const sib = dir < 0 ? card.previousElementSibling : card.nextElementSibling;
+  if (!sib || !sib.classList.contains('ch-card')) return;
+  const parent = card.parentNode;
+  if (dir < 0) parent.insertBefore(card, sib); else parent.insertBefore(sib, card);
+}
+function saveManualOrder(){
+  const byGroup = {};
+  const secs = $$('.group');
+  if (secs.length && isGroupedView()){
+    secs.forEach(sec => {
+      byGroup[sec.dataset.group] = [...sec.querySelectorAll('.ch-card')].map(c => c.dataset.key);
+    });
+  } else {
+    $$('#tileGrid .ch-card').forEach(c => {
+      const g = c.dataset.group || 'Genel';
+      (byGroup[g] = byGroup[g] || []).push(c.dataset.key);
+    });
+  }
+  manualOrder[media] = byGroup;
+  persistManualOrder();
+  setSortMode(false);
+  render();
+  toast('💾 Sıralama kaydedildi (ana sıralama)');
+}
+$('#btnSortMode').onclick = () => setSortMode(!sortMode);
+$('#btnSaveOrder').onclick = saveManualOrder;
+$('#btnCancelOrder').onclick = () => { setSortMode(false); render(); toast('Sıralama değişiklikleri iptal edildi'); };
+$('#btnResetOrder').onclick = () => { manualOrder[media] = {}; persistManualOrder(); setSortMode(false); render(); toast('Manuel sıralama sıfırlandı'); };
 let customGroupOrder = { tv: [], radio: [] };
 try { const co = JSON.parse(store.get('tv_group_order', '{}')); if (co && typeof co === 'object'){ if (Array.isArray(co.tv)) customGroupOrder.tv = co.tv.filter(g => typeof g === 'string'); if (Array.isArray(co.radio)) customGroupOrder.radio = co.radio.filter(g => typeof g === 'string'); } } catch(e){}
 const persistGroupOrder = () => store.set('tv_group_order', JSON.stringify(customGroupOrder));
@@ -491,21 +553,24 @@ function tileHTML(i){
   '<div class="tile-error hidden"><div class="te-t">📡</div><p class="te-msg">Yayın açılamadı.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
   '<div class="tile-topleft"><span class="tile-slot-tag">EKRAN ' + (i + 1) + '</span><span class="live-badge"><span class="live-dot"></span>CANLI</span></div>' +
   '<div class="tile-seekhint"></div>' +
+  '<div class="tile-statsbox"></div>' +
   '<div class="tile-top"><img class="tile-logo hidden" alt=""><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
   '<button class="tile-btn drag-handle" data-act="drag" title="Sürükleyerek ekranları değiştir" aria-label="Ekranı sürükle">' + svgIcon('move') + '</button>' +
+  '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
   '<button class="tile-btn fav" data-act="fav" title="Favori" aria-label="Favori">☆</button>' +
   '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button>' +
-  '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
   '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button>' +
   '<button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button>' +
   '<button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button></div>' +
   '<div class="tile-bottom">' +
+    '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
     '<input class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ekran sesi">' +
     '<span class="spacer"></span>' +
     '<button class="tile-btn qual hidden" data-act="quality" aria-label="Kalite">' + svgIcon('sliders') + ' <span class="q-label">Otomatik</span></button>' +
     '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
     '<button class="tile-btn" data-act="full" aria-label="Tam ekran">' + svgIcon('full') + '</button>' +
   '</div>' +
+  '<div class="tile-progress" title="İleri/geri sar"><div class="tp-time">00:00</div><div class="tp-track"></div><div class="tp-fill"></div></div>' +
   '<div class="quality-menu hidden"><div class="qm-head">Yayın Kalitesi</div><div class="qm-list"></div></div>';
 }
 function createTiles(){
@@ -536,7 +601,8 @@ function createTiles(){
       pipBtn: el.querySelector('.pipbtn'),
       qualMenu: el.querySelector('.quality-menu'),
       qList: el.querySelector('.qm-list'),
-      timeEl: el.querySelector('.tile-timebar'),
+      timeEl: el.querySelector('.tp-time'),
+      statsBoxEl: el.querySelector('.tile-statsbox'),
       seekHintEl: el.querySelector('.tile-seekhint'),
       progressEl: el.querySelector('.tile-progress'),
       progFill: el.querySelector('.tp-fill'),
@@ -545,7 +611,7 @@ function createTiles(){
       item: null, hls: null, levels: [],
       srcList: [], srcIdx: 0, tries: 0,
       playing: false, started: false, wantPlay: false, suspending: false,
-      muted: i !== 0, volume: 1, timer: null, watchSec: 0, locked: false, seekStreak: null,
+      muted: i !== 0, volume: 1, timer: null, watchSec: 0, locked: false, seekStreak: null, brightness: 1,
     };
     slots[i] = slot;
     slot.video.addEventListener('playing', () => {
@@ -620,13 +686,8 @@ function createTiles(){
     if (Date.now() < suppressClickUntil) return;
     if (e.detail >= 2){ selectSlot(slot.idx); dblTapAction(slot, e.clientX); return; }
     selectSlot(slot.idx);
-    const wasOn = stageEl.classList.contains('ui-on');
     pokeUI();
-    if (!slot.item){
-      toast('Önce bir kanal seçin');
-    } else if (wasOn || !slot.emptyEl.classList.contains('hidden')){
-      toggleSlotPlay(slot);
-    }
+    if (!slot.item) toast('Önce bir kanal seçin');
   });
 }
 /* ---- kontrolleri 1 sn sonra gizle ---- */
@@ -655,7 +716,42 @@ stageEl.addEventListener('pointerup', e => {
     lastTap = { t: now, slot: idx };
   }
 });
-stageEl.addEventListener('mouseleave', () => { clearTimeout(uiTimer); stageEl.classList.remove('ui-on'); });
+stageEl.addEventListener('mouseleave', () => pokeUI());
+let swipeState = null;
+stageEl.addEventListener('pointerdown', e => {
+  const tile = e.target.closest('.tile');
+  if (!tile || e.target.closest('button,input,.quality-menu,.tile-progress')) return;
+  const slot = slots[Number(tile.dataset.slot)];
+  if (!slot) return;
+  const r = tile.getBoundingClientRect();
+  const relX = (e.clientX - r.left) / Math.max(1, r.width);
+  let zone = null;
+  if (relX > 0.82) zone = 'vol';
+  else if (relX < 0.18) zone = 'bright';
+  if (!zone) return;
+  swipeState = { slot, zone, startY: e.clientY, startVal: zone === 'vol' ? slot.volume : (slot.brightness || 1) };
+});
+window.addEventListener('pointermove', e => {
+  if (!swipeState) return;
+  const dy = swipeState.startY - e.clientY;
+  if (Math.abs(dy) < 8) return;
+  suppressClickUntil = Date.now() + 500;
+  pokeUI();
+  const s = swipeState.slot;
+  if (swipeState.zone === 'vol'){
+    const v = Math.max(0, Math.min(1, swipeState.startVal + dy / 160));
+    s.volume = v;
+    s.video.volume = v;
+    if (v > 0 && s.muted) setSlotMuted(s, false); else updateSlotUI(s);
+    showSeekHint(s, '🔊 %' + Math.round(v * 100));
+  } else {
+    const bv = Math.max(0.35, Math.min(1.4, swipeState.startVal + dy / 220));
+    s.brightness = bv;
+    s.video.style.filter = bv === 1 ? '' : 'brightness(' + bv.toFixed(2) + ')';
+    showSeekHint(s, '☀ %' + Math.round(bv * 100));
+  }
+});
+window.addEventListener('pointerup', () => { swipeState = null; });
 
 /* ---- ekranları sürükleyip değiştirme ---- */
 let dragState = null;
@@ -750,6 +846,8 @@ function selectSlot(i){
   activeSlot = i;
   slots.forEach(s => s.el.classList.toggle('active-slot', s.idx === i));
   updateStatsBar();
+  placeStatsBar();
+  updateQualityButtons();
   renderSlotStrip();
 }
 function updateSlotUI(slot){
@@ -833,9 +931,9 @@ function slotAttach(slot, src){
   slot.hls = attachMedia(slot.video, src, {
     onManifest: hls => {
       slot.levels = hls.levels.map((l, i) => ({ i, h: l.height, bitrate: l.bitrate }));
-      if (slot.idx === 0) updateSlotQualityLabel(slot);
+      updateSlotQualityLabel(slot);
     },
-    onLevelSwitch: () => { if (slot.idx === 0) updateSlotQualityLabel(slot); },
+    onLevelSwitch: () => { updateSlotQualityLabel(slot); },
     onPlayBlocked: () => {
       if (!slot.muted){ setSlotMuted(slot, true); try { slot.video.play().catch(() => {}); } catch(e){} }
     },
@@ -994,11 +1092,12 @@ function stepSlot(slot, dir){
   if (next) setSlotItem(slot, next, true);
 }
 function updateQualityButtons(){
+  const vis = visibleSlotsFor(layout);
   slots.forEach(s => {
-    const show = layout === '1' && s.idx === 0 && s.hls && s.levels.length > 1;
-    s.qualBtn.classList.toggle('hidden', !show);
-    s.pipBtn.classList.toggle('hidden', !(layout === '1' && s.idx === 0));
-    if (!show) s.qualMenu.classList.add('hidden');
+    const showQ = vis.includes(s.idx) && s.hls && s.levels.length > 1;
+    s.qualBtn.classList.toggle('hidden', !showQ);
+    s.pipBtn.classList.toggle('hidden', !(vis.includes(s.idx) && s.idx === activeSlot));
+    if (!showQ) s.qualMenu.classList.add('hidden');
   });
 }
 function updateSlotQualityLabel(slot){
@@ -1409,7 +1508,7 @@ function getFiltered(){
     const q = query.toLocaleLowerCase('tr-TR');
     list = list.filter(c => (c.name + ' ' + effGroup(c)).toLocaleLowerCase('tr-TR').includes(q));
   }
-  return applySort(list);
+  return applySort(applyManualOrder(list));
 }
 const isGroupedView = () => grouped && activeCat === 'Tümü';
 
@@ -1468,6 +1567,26 @@ function makeCard(ch){
   card.setAttribute('aria-label', ch.name);
   card.dataset.key = ch.url;
   card.dataset.media = ch.media;
+  card.dataset.group = effGroup(ch);
+  card.draggable = true;
+  card.addEventListener('dragstart', e => {
+    card.classList.add('drag-src');
+    try {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', orderEdit ? ('sort:' + ch.url) : ('ch:' + ch.url));
+    } catch(err){}
+  });
+  card.addEventListener('dragend', () => card.classList.remove('drag-src'));
+  card.addEventListener('dragover', e => {
+    if (!orderEdit) return;
+    e.preventDefault();
+    const src = document.querySelector('.ch-card.drag-src');
+    if (!src || src === card || src.dataset.group !== card.dataset.group) return;
+    const rect = card.getBoundingClientRect();
+    const midX = rect.left + rect.width / 2, midY = rect.top + rect.height / 2;
+    const after = Math.abs(e.clientX - midX) > Math.abs(e.clientY - midY) ? (e.clientX > midX) : (e.clientY > midY);
+    if (after) card.after(src); else card.before(src);
+  });
 
   const live = document.createElement('span');
   live.className = 'card-live';
@@ -1478,6 +1597,16 @@ function makeCard(ch){
   sub.innerHTML = '<span class="gdot"></span><span>' + esc(g) + '</span>';
   card.appendChild(logoBoxFor(ch, 'card-logo'));
   card.appendChild(name);
+  const moves = document.createElement('div');
+  moves.className = 'card-moves';
+  const upB = document.createElement('button');
+  upB.className = 'card-move'; upB.textContent = '↑'; upB.title = 'Yukarı taşı';
+  upB.onclick = e => { e.stopPropagation(); moveCardInDom(card, -1); };
+  const dnB = document.createElement('button');
+  dnB.className = 'card-move'; dnB.textContent = '↓'; dnB.title = 'Aşağı taşı';
+  dnB.onclick = e => { e.stopPropagation(); moveCardInDom(card, 1); };
+  moves.append(upB, dnB);
+  card.appendChild(moves);
   card.appendChild(sub);
   const watchEl = document.createElement('div');
   watchEl.className = 'card-watch' + (watchSecOf(ch) > 0 ? '' : ' hidden');
@@ -1531,7 +1660,7 @@ function makeCard(ch){
   grpBtn.onclick = e => { e.stopPropagation(); showGroupMenu(ch); };
   card.appendChild(grpBtn);
   card.append(live, favButton(ch, 'card-fav'));
-  card.onclick = () => loadItem(ch);
+  card.onclick = () => { if (orderEdit) return; loadItem(ch); };
   card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); loadItem(ch); } };
   return card;
 }
@@ -1691,14 +1820,49 @@ function renderSlotStrip(){
     b.ondrop = e => {
       e.preventDefault();
       b.classList.remove('drag-over');
-      let from = -1;
-      try { from = Number(e.dataTransfer.getData('text/plain')); } catch(err){}
+      let data = '';
+      try { data = e.dataTransfer.getData('text/plain') || ''; } catch(err){}
+      if (data.startsWith('ch:')){
+        const url = data.slice(3);
+        const ch = getAll().find(c => c.url === url);
+        if (ch){
+          s.locked = true;
+          persistSlotLocks();
+          setSlotItem(s, ch, true);
+          selectSlot(s.idx);
+          toast('📌 E' + (s.idx + 1) + ' sabitlendi: ' + ch.name);
+        }
+        return;
+      }
+      const from = Number(data);
       if (Number.isFinite(from) && from >= 0 && from !== s.idx) swapSlotItems(from, s.idx);
     };
     strip.appendChild(b);
   });
 }
 const persistSlotLocks = () => store.set('tv_slot_locks', JSON.stringify(slots.map(s => !!s.locked)));
+function placeStatsBar(){
+  const bar = $('#statsBar');
+  if (!bar) return;
+  if (media === 'radio' || !slots[activeSlot] || !slots[activeSlot].statsBoxEl){
+    const home = $('#statsHome');
+    if (home && bar.parentElement !== home) home.appendChild(bar);
+    return;
+  }
+  const box = slots[activeSlot].statsBoxEl;
+  if (bar.parentElement !== box) box.appendChild(bar);
+}
+$('#btnPlayPinned').onclick = () => {
+  const vis = visibleSlotsFor(layout);
+  let n = 0;
+  slots.forEach(s => {
+    if (!s.item || !s.locked || !vis.includes(s.idx)) return;
+    n++;
+    if (!s.started) slotAttach(s, s.srcList[s.srcIdx] || s.item.url);
+    else if (s.video.paused) { const p = s.video.play(); if (p && p.catch) p.catch(() => {}); }
+  });
+  toast(n ? ('▶ ' + n + ' sabit ekran oynatılıyor') : 'Sabitlenmiş ekran yok — kanalı şeride sürükleyin');
+};
 function loadItem(ch){
   if (isRadioItem(ch)) startRadio(ch);
   else loadTvItem(ch);
@@ -1930,7 +2094,7 @@ function switchMedia(m){
   if (radioMode) suspendTvSlots();
   else resumeTvSlots();
   updateRadioStage();
-  buildChips(); render(); syncMediaTabs(); syncNav();
+  buildChips(); render(); syncMediaTabs(); syncNav(); placeStatsBar();
   
   const gp = $('#gridPanel'); if (gp) gp.scrollTop = 0;
   selectSlot(activeSlot);
@@ -2573,7 +2737,7 @@ document.addEventListener('visibilitychange', () => {
   const sleepSaved = Number(store.get('tv_sleep', '0'));
   if (sleepSaved){ const s = $('#sleepSel'); if (s) s.value = String(sleepSaved); setSleep(sleepSaved); }
 
-  buildChips(); render(); updateCounts(); updateRadioStage(); updateLoading();
+  buildChips(); render(); updateCounts(); updateRadioStage(); updateLoading(); placeStatsBar();
   loadChannels(false).then(() => {
     if (media === 'tv' && channels.length && slots[0] && !slots[0].item){
       const fc = channels.find(c => !hiddenSet('tv').has(c.url)) || channels[0];

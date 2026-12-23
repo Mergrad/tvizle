@@ -420,7 +420,6 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
   .stage[data-layout="4"]{grid-template-columns:1fr 1fr}
   .stage[data-layout="focus"]{grid-template-columns:repeat(3,1fr);grid-template-rows:auto auto}
   .stage[data-layout="focus"] .tile[data-slot="0"]{grid-column:1/-1;aspect-ratio:16/9;min-height:0}
-  .tile .vol{display:none}
   .tile-name{font-size:12px}
   .guide-tabs{overflow-x:auto;max-width:100%;scrollbar-width:none}
   .guide-tabs::-webkit-scrollbar{display:none}
@@ -513,7 +512,7 @@ html.force-mobile .bottom-nav{display:flex}
 html.force-mobile .sc-label{display:none}
 html.force-mobile .sc-top{display:none}
 html.force-mobile .tile-sub{display:none}
-html.force-mobile .tile .vol{display:none}
+html.force-mobile
 html.force-mobile .stage[data-layout="2"],html.force-mobile .stage[data-layout="4"],html.force-mobile .stage[data-layout="focus"]{grid-template-columns:1fr}
 html.force-mobile .stage[data-layout="focus"]{grid-template-rows:none}
 html.force-mobile .stage[data-layout="focus"] .tile[data-slot="0"]{grid-column:auto;grid-row:auto;aspect-ratio:16/9;min-height:0}
@@ -529,5 +528,27 @@ html.force-mobile .tile{height:auto;min-height:0;width:100%;aspect-ratio:16/9;ju
 .gm-row .gm-item{flex:1}
 .gm-move{width:36px;flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;cursor:pointer;font-size:15px;font-family:inherit}
 .gm-move:hover{background:#1e1e23}
+
+/* v17: ekran üstü süre/ilerleme + şerit + sıralama */
+.stage-cat{font-size:17px;padding:8px 12px}
+.slot-strip-wrap{position:sticky;top:-10px;z-index:6;display:flex;gap:6px;align-items:stretch;background:var(--panel);padding:8px 0;margin:-2px 0 10px}
+.slot-strip-wrap .slot-strip{flex:1;position:static;margin:0;padding:0;background:none}
+.play-pinned{width:46px;flex:0 0 auto;height:auto}
+.tile-statsbox{position:absolute;left:50%;transform:translateX(-50%);bottom:100px;z-index:8;opacity:0;pointer-events:none;transition:opacity .18s;max-width:94%}
+.stage.ui-on .tile-statsbox,.tile:hover .tile-statsbox,.tile:focus-within .tile-statsbox{opacity:1;pointer-events:auto}
+.tile-statsbox .stats-bar{background:rgba(10,10,11,.72);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 12px}
+.tile-progress{position:absolute;left:50%;transform:translateX(-50%);bottom:56px;width:min(76%,560px);height:22px;z-index:8;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .18s;touch-action:none}
+.tile-progress .tp-track{position:absolute;left:0;right:0;bottom:6px;height:5px;border-radius:3px;background:rgba(255,255,255,.25)}
+.tile-progress .tp-fill{position:absolute;left:0;bottom:6px;height:5px;width:0%;border-radius:3px;background:linear-gradient(90deg,var(--red),var(--amber))}
+.tile-progress .tp-time{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;font-size:11px;font-weight:800;color:#fff;background:rgba(10,10,11,.72);border:1px solid rgba(255,255,255,.16);padding:2px 9px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card-moves{display:none;gap:5px}
+body.sort-mode .card-moves{display:flex}
+.card-move{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;width:30px;height:26px;font-size:13px;cursor:pointer;font-family:inherit;padding:0}
+.card-move:hover{background:#1e1e23}
+body.sort-mode .ch-card{cursor:grab}
+body.sort-mode .ch-card:active{cursor:grabbing}
+.ch-card.drag-src{opacity:.45}
+#btnSortMode.active-sort{background:rgba(245,179,1,.18);border-color:rgba(245,179,1,.55);color:var(--amber)}
+.mini-slot .ms-logo-fallback{width:34px;height:34px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#111}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-height:480px) and (orientation:landscape){.sheet{max-height:96dvh}}
