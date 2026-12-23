@@ -348,7 +348,7 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
 .ie-btn{margin-top:3px;align-self:flex-start;padding:8px 12px;font-size:12px}
 .guide-panel{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .guide-panel .guide-top{margin-top:2px}
-.guide-list{max-height:340px;overflow-y:auto;scrollbar-width:thin;padding-right:2px}
+.guide-list{max-height:46dvh;overflow-y:auto;scrollbar-width:thin;padding-right:2px}
 .settings-panel{position:fixed;top:62px;right:12px;z-index:130;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 82px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.65);scrollbar-width:thin}
 .guide-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 12px;flex-wrap:wrap}
 .guide-ch{font-weight:800;font-size:14px;display:flex;align-items:center;gap:7px;cursor:pointer}
@@ -356,12 +356,12 @@ body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font-family
 .guide-tabs{display:flex;gap:5px;background:#0c0c0e;border:1px solid var(--line);padding:3px;border-radius:999px}
 .guide-tab{border:none;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:800;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .guide-tab.on{background:#fff;color:#09090b}
-.guide-list{display:flex;flex-direction:column;gap:2px}
-.guide-item{display:flex;gap:10px;padding:9px 12px;align-items:flex-start;border-radius:9px;background:var(--panel2);border:1px solid transparent;position:relative;overflow:hidden}
-.guide-item time{flex:0 0 52px;font-size:11.5px;font-weight:800;color:var(--amber);padding-top:1px}
+.guide-list{display:flex;flex-direction:column;gap:8px}
+.guide-item{display:flex;gap:12px;padding:11px 14px;align-items:flex-start;border-radius:9px;background:var(--panel2);border:1px solid transparent;position:relative;overflow:hidden}
+.guide-item time{flex:0 0 56px;font-size:11.5px;font-weight:800;color:var(--amber);padding-top:1px}
 .guide-item .gi-body{min-width:0}
 .guide-item .gi-title{font-size:12.5px;font-weight:700;line-height:1.3}
-.guide-item .gi-desc{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.guide-item .gi-desc{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .guide-item.now{background:rgba(229,9,20,.10);border-color:rgba(229,9,20,.4)}
 .guide-item.now:before{content:'ŞİMDİ';position:absolute;right:9px;top:8px;font-size:9px;font-weight:900;letter-spacing:.8px;background:var(--red);color:#fff;border-radius:4px;padding:2px 5px}
 .guide-item.now .gi-title{padding-right:46px}
@@ -596,6 +596,20 @@ body.sort-mode .ch-card:active{cursor:grabbing}
   .stats-bar{flex:1 1 100%;min-width:0;overflow-x:auto;scrollbar-width:none}
   .stats-bar::-webkit-scrollbar{display:none}
 }
+
+/* v19: üst barda dar arama + solda gruplar; mobilde gruplar ikinci satırda */
+@media(min-width:900px){
+  .topbar{flex-wrap:nowrap}
+  .topbar .chips-wrap{flex:1;min-width:0}
+  .search{flex:0 1 250px;width:250px}
+  .filter-row{justify-content:flex-end}
+}
+@media(max-width:899px){
+  .topbar{flex-wrap:wrap}
+  .topbar .chips-wrap{order:5;flex:1 1 100%}
+}
+.stage-cat{padding:7px 9px}
+.stage-cat .cat-count{padding:1px 5px;font-size:9.5px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media(max-height:480px) and (orientation:landscape){.sheet{max-height:96dvh}}
 
@@ -646,6 +660,11 @@ body.sort-mode .ch-card:active{cursor:grabbing}
   <div class="main">
     <header class="topbar">
       <a class="mobile-logo" href="#" id="brandHome" title="Tvizle"><span class="logo-tv">TV</span><span class="logo-izle">İZLE</span></a>
+      <div class="chips-wrap">
+        <button class="chips-arrow" id="btnChipsPrev" aria-label="Önceki gruplar"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+        <nav class="chips" id="categoryBar" aria-label="Gruplar"></nav>
+        <button class="chips-arrow" id="btnChipsNext" aria-label="Sonraki gruplar"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+      </div>
       <label class="search">
         <span class="search-ic"><svg class="ic"><use href="#i-search"/></svg></span>
         <input id="searchInput" type="search" placeholder="Kanal ara" autocomplete="off" enterkeyhint="search" aria-label="Ara">
@@ -695,11 +714,7 @@ body.sort-mode .ch-card:active{cursor:grabbing}
 
     <!-- filtre satırı: medya + gruplar (kompakt, oklarla kaydırılır) + sıralama -->
     <div class="filter-row">
-      <div class="chips-wrap">
-        <button class="chips-arrow" id="btnChipsPrev" aria-label="Önceki gruplar"><svg class="ic"><use href="#i-chev-l"/></svg></button>
-        <nav class="chips" id="categoryBar" aria-label="Gruplar"></nav>
-        <button class="chips-arrow" id="btnChipsNext" aria-label="Sonraki gruplar"><svg class="ic"><use href="#i-chev-r"/></svg></button>
-      </div>
+      
       <label class="sort-wrap">
         <select id="sortSel" aria-label="Sıralama">
           <option value="default">Varsayılan sıra</option>
@@ -723,13 +738,7 @@ body.sort-mode .ch-card:active{cursor:grabbing}
       <!-- ORTA: İZLEME -->
       <section class="stage-wrap" id="stageWrap" aria-label="İzleme ekranı">
         <div class="stage-toolbar">
-          <div class="stage-cats" role="group" aria-label="Özel alanlar">
-            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
-            <button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button>
-            <button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button>
-          </div>
+          
           <div class="layout-seg" role="group" aria-label="Ekran yerleşimi">
             <button data-layout="1" title="Tek ekran" aria-label="Tek ekran"><span class="mini-diagram d1"><i></i></span></button>
             <button data-layout="2" title="Yan yana 2 ekran" aria-label="2 ekran"><span class="mini-diagram d2"><i></i><i></i></span></button>
@@ -747,7 +756,14 @@ body.sort-mode .ch-card:active{cursor:grabbing}
         </div>
 
         <div class="stage-toolbar2">
-          <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
+          <div class="stage-cats" role="group" aria-label="Özel alanlar">
+            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
+            <button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button>
+            <button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button>
+          </div>
+            <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
           <button id="btnPresets" class="stage-guide-btn icon-big-btn" title="Sahneler (hazır ekran düzenleri)" aria-label="Sahneler">🎬</button>
             <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
@@ -804,7 +820,6 @@ body.sort-mode .ch-card:active{cursor:grabbing}
           <button class="mini-btn icon-only hidden" id="btnSaveOrder" title="Sıralamayı kaydet (ana sıralama yap)" aria-label="Sıralamayı kaydet">💾</button>
           <button class="mini-btn icon-only hidden" id="btnResetOrder" title="Manuel sıralamayı sıfırla" aria-label="Sıralamayı sıfırla">↩</button>
           <button class="mini-btn icon-only hidden" id="btnCancelOrder" title="Sıralamayı iptal et" aria-label="Sıralamayı iptal et"><svg class="ic"><use href="#i-close"/></svg></button>
-          <h2 id="gridTitle">Kanallar</h2>
           <button class="count-pill count-toggle" id="btnGrouped" aria-pressed="true" title="Gruplara ayır / düz liste">157 kanal</button>
           <span class="spacer"></span>
           <button class="mini-btn danger hidden" id="btnClearRecent" title="Son izlenenleri temizle">🗑️ Geçmişi temizle</button>

@@ -20,7 +20,7 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=270">
+<link rel="stylesheet" href="style.css?v=280">
 <script src="vendor/hls.min.js" defer></script>
 </head>
 <body>
@@ -63,6 +63,11 @@
   <div class="main">
     <header class="topbar">
       <a class="mobile-logo" href="#" id="brandHome" title="Tvizle"><span class="logo-tv">TV</span><span class="logo-izle">İZLE</span></a>
+      <div class="chips-wrap">
+        <button class="chips-arrow" id="btnChipsPrev" aria-label="Önceki gruplar"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+        <nav class="chips" id="categoryBar" aria-label="Gruplar"></nav>
+        <button class="chips-arrow" id="btnChipsNext" aria-label="Sonraki gruplar"><svg class="ic"><use href="#i-chev-r"/></svg></button>
+      </div>
       <label class="search">
         <span class="search-ic"><svg class="ic"><use href="#i-search"/></svg></span>
         <input id="searchInput" type="search" placeholder="Kanal ara" autocomplete="off" enterkeyhint="search" aria-label="Ara">
@@ -112,11 +117,7 @@
 
     <!-- filtre satırı: medya + gruplar (kompakt, oklarla kaydırılır) + sıralama -->
     <div class="filter-row">
-      <div class="chips-wrap">
-        <button class="chips-arrow" id="btnChipsPrev" aria-label="Önceki gruplar"><svg class="ic"><use href="#i-chev-l"/></svg></button>
-        <nav class="chips" id="categoryBar" aria-label="Gruplar"></nav>
-        <button class="chips-arrow" id="btnChipsNext" aria-label="Sonraki gruplar"><svg class="ic"><use href="#i-chev-r"/></svg></button>
-      </div>
+      
       <label class="sort-wrap">
         <select id="sortSel" aria-label="Sıralama">
           <option value="default">Varsayılan sıra</option>
@@ -140,13 +141,7 @@
       <!-- ORTA: İZLEME -->
       <section class="stage-wrap" id="stageWrap" aria-label="İzleme ekranı">
         <div class="stage-toolbar">
-          <div class="stage-cats" role="group" aria-label="Özel alanlar">
-            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
-            <button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button>
-            <button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button>
-          </div>
+          
           <div class="layout-seg" role="group" aria-label="Ekran yerleşimi">
             <button data-layout="1" title="Tek ekran" aria-label="Tek ekran"><span class="mini-diagram d1"><i></i></span></button>
             <button data-layout="2" title="Yan yana 2 ekran" aria-label="2 ekran"><span class="mini-diagram d2"><i></i><i></i></span></button>
@@ -164,7 +159,14 @@
         </div>
 
         <div class="stage-toolbar2">
-          <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
+          <div class="stage-cats" role="group" aria-label="Özel alanlar">
+            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
+            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
+            <button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button>
+            <button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button>
+          </div>
+            <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
           <button id="btnPresets" class="stage-guide-btn icon-big-btn" title="Sahneler (hazır ekran düzenleri)" aria-label="Sahneler">🎬</button>
             <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
@@ -221,7 +223,6 @@
           <button class="mini-btn icon-only hidden" id="btnSaveOrder" title="Sıralamayı kaydet (ana sıralama yap)" aria-label="Sıralamayı kaydet">💾</button>
           <button class="mini-btn icon-only hidden" id="btnResetOrder" title="Manuel sıralamayı sıfırla" aria-label="Sıralamayı sıfırla">↩</button>
           <button class="mini-btn icon-only hidden" id="btnCancelOrder" title="Sıralamayı iptal et" aria-label="Sıralamayı iptal et"><svg class="ic"><use href="#i-close"/></svg></button>
-          <h2 id="gridTitle">Kanallar</h2>
           <button class="count-pill count-toggle" id="btnGrouped" aria-pressed="true" title="Gruplara ayır / düz liste">157 kanal</button>
           <span class="spacer"></span>
           <button class="mini-btn danger hidden" id="btnClearRecent" title="Son izlenenleri temizle">🗑️ Geçmişi temizle</button>
@@ -341,9 +342,9 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=270"></script>
-<script src="radios-data.js?v=270"></script>
-<script src="app.js?v=270" defer></script>
+<script src="channels-data.js?v=280"></script>
+<script src="radios-data.js?v=280"></script>
+<script src="app.js?v=280" defer></script>
 <script>
 /* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
 setTimeout(function(){
