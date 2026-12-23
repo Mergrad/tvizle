@@ -26,10 +26,14 @@ def main():
     css = read("style.css").replace("</style", "<\\/style")
     html = re.sub(r'<link[^>]*rel="stylesheet"[^>]*>',
                   lambda m: "<style>\n" + css + "\n</style>", html, count=1)
+    design_css = read("design.css").replace("</style", "<\\/style")
+    html = re.sub(r'<link[^>]*href="design\.css[^"]*"[^>]*>',
+                  lambda m: "<style>\n" + design_css + "\n</style>", html, count=1)
     html = inline_script(html, r"hls\.min\.js", read("vendor/hls.min.js"))
     html = inline_script(html, r"channels-data\.js", read("channels-data.js"))
     html = inline_script(html, r"radios-data\.js", read("radios-data.js"))
     html = inline_script(html, r"app\.js", read("app.js"))
+    html = inline_script(html, r"design\.js", read("design.js"))
     html = re.sub(r'<link[^>]*rel="manifest"[^>]*>\s*', "", html, count=1)
     try:
         uri192 = data_uri("icons/icon-192.png")
