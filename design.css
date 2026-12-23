@@ -959,3 +959,23 @@ body.has-tile-theater {overflow:hidden}
 .fs-channel-rail img {pointer-events:none;-webkit-user-drag:none}
 .fs-channel-strip.is-dragging .fs-channel-rail,
 .fs-channel-strip.is-dragging .fs-channel-tile {cursor:grabbing}
+
+/* Explicit visibility keeps touch and mouse controls in sync. */
+.design-preview .stage[data-layout] .tile.overlay-managed:not(.is-empty) .tile-top,
+.design-preview .stage[data-layout] .tile.overlay-managed:not(.is-empty) .tile-bottom {
+  display:flex!important;
+}
+.design-preview .stage[data-layout] .tile.overlay-managed:not(.is-empty) .tile-progress {
+  display:block!important;
+}
+.stage .tile.overlay-managed .tile-topleft {display:none!important}
+.stage .tile.overlay-managed:not(.overlay-visible) .tile-top,
+.stage .tile.overlay-managed:not(.overlay-visible) .tile-bottom,
+.stage .tile.overlay-managed:not(.overlay-visible) .tile-progress {
+  opacity:0!important;visibility:hidden;pointer-events:none!important;
+}
+.stage .tile.overlay-managed.overlay-visible:not(.is-empty) .tile-top,
+.stage .tile.overlay-managed.overlay-visible:not(.is-empty) .tile-bottom,
+.stage .tile.overlay-managed.overlay-visible:not(.is-empty) .tile-progress {
+  opacity:1!important;visibility:visible;pointer-events:auto!important;
+}

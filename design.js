@@ -615,9 +615,9 @@
 
 /* Channel strip for element fullscreen. */
 (() => {
-  let strip = null, owner = null, timer = null;
-  function hide() {
-    if (!strip || strip.classList.contains('is-dragging') || strip.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) return;
+  let strip = null, owner = null;
+  function hide(force = false) {
+    if (!strip || !force && (strip.classList.contains('is-dragging') || strip.contains(document.activeElement) && document.activeElement.matches(':focus-visible'))) return;
     strip.classList.remove('is-open');
     strip.inert = true;
     owner.classList.remove('channel-strip-open');
@@ -627,8 +627,14 @@
     strip.inert = false;
     strip.classList.add('is-open');
     owner.classList.add('channel-strip-open');
-    clearTimeout(timer);
-    timer = setTimeout(hide, 4500);
+    owner.dispatchEvent(new Event('playeroverlayrequest'));
+  }
+  function overlayChanged(e) {
+    if (e.detail) {
+      strip.inert = false;
+      strip.classList.add('is-open');
+      owner.classList.add('channel-strip-open');
+    } else hide(true);
   }
   function keys(e) {
     if (!strip) return;
@@ -647,10 +653,8 @@
     reveal();
   }
   function end() {
-    clearTimeout(timer);
     if (owner) {
-      owner.removeEventListener('pointermove', reveal);
-      owner.removeEventListener('pointerdown', reveal);
+      owner.removeEventListener('playeroverlaychange', overlayChanged);
       owner.classList.remove('channel-strip-open');
     }
     document.removeEventListener('keydown', keys, true);
@@ -741,8 +745,7 @@
     strip.addEventListener('scroll', reveal, true);
     strip.addEventListener('focusin', reveal);
     strip.addEventListener('focusout', reveal);
-    owner.addEventListener('pointermove', reveal);
-    owner.addEventListener('pointerdown', reveal);
+    owner.addEventListener('playeroverlaychange', overlayChanged);
     document.addEventListener('keydown', keys, true);
     reveal();
     const current = rail.querySelector('.is-current');
@@ -751,4 +754,65 @@
   document.addEventListener('fullscreenchange', sync);
   document.addEventListener('webkitfullscreenchange', sync);
   document.addEventListener('tiletheaterchange', sync);
+})();
+
+/* Tap-to-toggle controls in landscape and fullscreen. */
+(() => {
+  const stage = document.querySelector('#stage');
+  const landscape = window.matchMedia('(orientation: landscape)');
+  const timers = new WeakMap();
+  const delay = 3000;
+  const interactive = 'button, input, select, summary, a, .quality-menu, .tile-progress, .tile-error, .tile-empty, .fs-channel-strip';
+  const fullscreen = tile => document.fullscreenElement === tile ||
+    document.webkitFullscreenElement === tile || tile.classList.contains('tile-theater');
+  function setVisible(tile, visible) {
+    clearTimeout(timers.get(tile));
+    tile.classList.toggle('overlay-visible', visible);
+    tile.dispatchEvent(new CustomEvent('playeroverlaychange', {detail: visible}));
+    if (visible) timers.set(tile, setTimeout(() => {
+      const focused = tile.querySelector(':focus-visible');
+      const menu = tile.querySelector('.quality-menu:not(.hidden)');
+      if (focused || menu || tile.querySelector('.fs-channel-strip.is-dragging')) {
+        setVisible(tile, true);
+      } else setVisible(tile, false);
+    }, delay));
+  }
+  function sync() {
+    stage.querySelectorAll('.tile').forEach(tile => {
+      const managed = fullscreen(tile) || (landscape.matches && stage.dataset.layout === '1');
+      if (managed === tile.classList.contains('overlay-managed')) return;
+      tile.classList.toggle('overlay-managed', managed);
+      setVisible(tile, managed);
+    });
+  }
+  document.addEventListener('playeroverlayrequest', e => {
+    sync();
+    if (e.target.classList.contains('overlay-managed')) setVisible(e.target, true);
+  }, true);
+  stage.addEventListener('click', e => {
+    const tile = e.target.closest('.tile.overlay-managed');
+    if (!tile || e.target.closest(interactive) || tile.classList.contains('is-empty')) return;
+    if (Date.now() < suppressClickUntil) { e.stopImmediatePropagation(); return; }
+    selectSlot(Number(tile.dataset.slot));
+    setVisible(tile, !tile.classList.contains('overlay-visible'));
+    e.stopImmediatePropagation();
+  }, true);
+  stage.addEventListener('pointermove', e => {
+    const tile = e.target.closest('.tile.overlay-managed');
+    if (tile && e.pointerType === 'mouse' && tile.classList.contains('overlay-visible')) setVisible(tile, true);
+  }, true);
+  stage.addEventListener('pointerdown', e => {
+    const tile = e.target.closest('.tile.overlay-managed');
+    if (tile && e.target.closest(interactive)) setVisible(tile, true);
+  }, true);
+  stage.addEventListener('focusin', e => {
+    const tile = e.target.closest('.tile.overlay-managed');
+    if (tile) setVisible(tile, true);
+  });
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+  document.addEventListener('tiletheaterchange', sync);
+  landscape.addEventListener('change', sync);
+  new MutationObserver(sync).observe(stage, {attributes:true, attributeFilter:['data-layout']});
+  sync();
 })();
