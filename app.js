@@ -1138,19 +1138,33 @@ function toggleSlotQuality(slot){
   else slot.qualMenu.classList.add('hidden');
 }
 function toggleTileFullscreen(slot){
+  const theater = document.querySelector('.tile-theater');
+  const closeTheater = () => {
+    theater?.classList.remove('tile-theater');
+    document.body.classList.remove('has-tile-theater');
+    document.dispatchEvent(new Event('tiletheaterchange'));
+  };
+  if (theater){ closeTheater(); return; }
   if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
-  const tryVideoFs = () => {
-    if (slot.video.webkitEnterFullscreen){ try { slot.video.webkitEnterFullscreen(); } catch(e){ toast('Tam ekran desteklenmiyor'); } }
-    else toast('Tam ekran desteklenmiyor');
+  const openTheater = () => {
+    slot.el.classList.add('tile-theater');
+    document.body.classList.add('has-tile-theater');
+    document.dispatchEvent(new Event('tiletheaterchange'));
+    pokeUI();
   };
   if (slot.el.requestFullscreen){
-    const p = slot.el.requestFullscreen();
-    if (p && p.catch) p.catch(() => tryVideoFs());
-    if ('ontouchstart' in window){
-      setTimeout(() => { if (!document.fullscreenElement && !document.webkitFullscreenElement) tryVideoFs(); }, 350);
-    }
-  } else tryVideoFs();
+    try {
+      const p = slot.el.requestFullscreen();
+      if (p && p.catch) p.catch(openTheater);
+    } catch(e){ openTheater(); }
+  } else openTheater();
 }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !document.querySelector('.tile-theater')) return;
+  document.querySelector('.tile-theater').classList.remove('tile-theater');
+  document.body.classList.remove('has-tile-theater');
+  document.dispatchEvent(new Event('tiletheaterchange'));
+}, true);
 function showSeekHint(slot, text){
   if (!slot.seekHintEl) return;
   slot.seekHintEl.textContent = text;
@@ -1481,9 +1495,14 @@ function updateRadioStage(){
   groupEl.textContent = effGroup(item) + (bg.item ? (bg.playing ? ' • Çalıyor (arka planda)' : ' • Duraklatıldı') : ' • Çalmak için listeden seçin');
   logoBox.innerHTML = '';
   if (item.logo){
+    const fallback = document.createElement('span');
+    fallback.textContent = initials(item.name);
+    logoBox.appendChild(fallback);
     const img = document.createElement('img');
     img.src = item.logo; img.alt = ''; img.referrerPolicy = 'no-referrer';
-    img.onerror = () => { logoBox.textContent = initials(item.name); };
+    img.hidden = true;
+    img.onload = () => { fallback.remove(); img.hidden = false; };
+    img.onerror = () => { img.remove(); };
     logoBox.appendChild(img);
   } else logoBox.textContent = initials(item.name);
   stage.classList.toggle('playing', !!bg.item && bg.playing);
@@ -1535,9 +1554,15 @@ function logoBoxFor(ch, cls){
   const box = document.createElement('div'); box.className = cls;
   box.style.setProperty('--gc', groupColor(effGroup(ch)));
   if (ch.logo){
+    const fallback = document.createElement('span');
+    fallback.className = 'logo-fallback';
+    fallback.textContent = initials(ch.name);
+    box.appendChild(fallback);
     const img = document.createElement('img');
+    img.hidden = true;
     img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = ch.logo;
-    img.onerror = () => { box.innerHTML = ''; const f = document.createElement('span'); f.className = 'logo-fallback'; f.textContent = initials(ch.name); box.appendChild(f); };
+    img.onload = () => { fallback.remove(); img.hidden = false; };
+    img.onerror = () => { img.remove(); };
     box.appendChild(img);
   } else {
     const f = document.createElement('span'); f.className = 'logo-fallback'; f.textContent = initials(ch.name); box.appendChild(f);
@@ -1735,9 +1760,37 @@ function makeCard(ch){
   grpBtn.setAttribute('aria-label', ch.name + ' grubunu değiştir');
   grpBtn.onclick = e => { e.stopPropagation(); showGroupMenu(ch); };
   card.appendChild(grpBtn);
-  card.append(live, favButton(ch, 'card-fav'));
+  const more = document.createElement('button');
+  more.className = 'card-more';
+  more.type = 'button';
+  more.textContent = '⋯';
+  more.setAttribute('aria-label', ch.name + ' seçenekleri');
+  more.onclick = e => {
+    e.stopPropagation();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'design-card-dialog';
+    const heading = document.createElement('h3');
+    heading.textContent = ch.name;
+    dialog.append(heading);
+    [[infoBtn, 'Yayın bilgisi'], [grpBtn, 'Grubu değiştir'],
+      [cornerBtn, activeCat === 'Silinen' ? 'Geri yükle' : 'Gizle']].forEach(([original, label]) => {
+      const action = document.createElement('button');
+      action.textContent = label;
+      action.onclick = () => { dialog.close(); original.click(); };
+      dialog.append(action);
+    });
+    const close = document.createElement('button');
+    close.textContent = 'Kapat';
+    close.onclick = () => dialog.close();
+    dialog.append(close);
+    dialog.addEventListener('close', () => { dialog.remove(); more.focus(); }, {once:true});
+    dialog.addEventListener('click', ev => { if (ev.target === dialog) dialog.close(); });
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+  card.append(live, favButton(ch, 'card-fav'), more);
   card.onclick = () => { if (orderEdit || Date.now() < suppressCardClickUntil || pinPick) return; loadItem(ch); };
-  card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); loadItem(ch); } };
+  card.onkeydown = e => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); loadItem(ch); } };
   return card;
 }
 
