@@ -46,6 +46,12 @@
     layoutPanel.hidden = true;
     layoutButton.setAttribute('aria-expanded', 'false');
   };
+  const closeLayoutButton = document.createElement('button');
+  closeLayoutButton.type = 'button';
+  closeLayoutButton.className = 'layout-panel-close';
+  closeLayoutButton.textContent = 'Kapat';
+  closeLayoutButton.onclick = closeLayout;
+  layoutPanel.prepend(closeLayoutButton);
   layoutButton.onclick = () => {
     layoutPanel.hidden = !layoutPanel.hidden;
     layoutButton.setAttribute('aria-expanded', String(!layoutPanel.hidden));
@@ -54,6 +60,9 @@
   document.addEventListener('click', e => {
     if (!layoutPanel.hidden && !layoutPanel.contains(e.target) && !layoutButton.contains(e.target)) closeLayout();
   });
+  document.addEventListener('pointerdown', e => {
+    if (!layoutPanel.hidden && !layoutPanel.contains(e.target) && !layoutButton.contains(e.target)) closeLayout();
+  }, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !layoutPanel.hidden) {
       layoutPanel.hidden = true;
@@ -386,13 +395,12 @@
   const live = document.createElement('button');
   live.type = 'button'; live.className = 'studio-live-control';
   end.append(live);
-  const quality = document.createElement('select');
-  quality.className = 'studio-quality'; quality.setAttribute('aria-label', 'Yayın kalitesi');
-  end.append(quality);
-  quality.onchange = () => {
-    const s = slots[activeSlot];
-    if (s?.hls) { s.hls.currentLevel = Number(quality.value); updateSlotQualityLabel(s); }
-  };
+  const qualityMenu = document.createElement('details');
+  qualityMenu.className = 'studio-player-more studio-quality-menu';
+  qualityMenu.innerHTML = '<summary class="studio-quality" aria-label="Yayın kalitesi">Kalite</summary><div class="studio-player-pop"></div>';
+  const quality = qualityMenu.querySelector('summary');
+  const qualityPop = qualityMenu.querySelector('.studio-player-pop');
+  end.append(qualityMenu);
   const more = document.createElement('details');
   more.className = 'studio-player-more';
   more.innerHTML = '<summary aria-label="Oynatıcı seçenekleri" title="Oynatıcı seçenekleri">···</summary><div class="studio-player-pop"></div>';
@@ -443,12 +451,35 @@
     const key = JSON.stringify([levels.map(l => [l.i,l.h,l.bitrate]), !!s.hls]);
     if (key !== qualityKey) {
       qualityKey = key;
-      const opts = [new Option('Otomatik', '-1')];
-      [...levels].sort((a,b) => (b.h || 0) - (a.h || 0)).forEach(l => opts.push(new Option(l.h ? l.h + 'p' : Math.round(l.bitrate / 1000) + ' kbps', String(l.i))));
-      quality.replaceChildren(...opts);
+      qualityPop.replaceChildren();
+      if (levels.length > 1) {
+        const addLevel = (label, level) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = label; b.dataset.level = String(level);
+          b.onclick = () => {
+            const current = slots[activeSlot];
+            if (current?.hls) { current.hls.currentLevel = level; updateSlotQualityLabel(current); }
+            qualityMenu.open = false; sync();
+          };
+          qualityPop.append(b);
+        };
+        addLevel('Otomatik', -1);
+        [...levels].sort((a,b) => (b.h || 0) - (a.h || 0)).forEach(l =>
+          addLevel(l.h ? l.h + 'p' : Math.round(l.bitrate / 1000) + ' kbps', l.i));
+      } else {
+        const note = document.createElement('p');
+        note.textContent = 'Bu yayında çözünürlük seçimi desteklenmiyor.';
+        qualityPop.append(note);
+      }
     }
-    quality.disabled = !levels.length;
-    quality.value = s.hls && !s.hls.autoLevelEnabled ? String(s.hls.currentLevel) : '-1';
+    const currentLevel = s.hls && !s.hls.autoLevelEnabled ? s.hls.currentLevel : -1;
+    qualityPop.querySelectorAll('[data-level]').forEach(b => {
+      const selected = Number(b.dataset.level) === currentLevel;
+      b.classList.toggle('active', selected); b.setAttribute('aria-pressed', String(selected));
+    });
+    const level = levels.find(l => l.i === currentLevel);
+    quality.textContent = 'Kalite · ' + (level?.h ? level.h + 'p' : 'Oto');
+    if (!s.item) qualityMenu.open = false;
     const v = s.video;
     const n = v.seekable.length;
     rangeStart = n ? v.seekable.start(n - 1) : 0;
@@ -463,7 +494,13 @@
     live.title = live.disabled ? 'Yayın durumu' : 'Canlı yayına dön';
     live.classList.toggle('at-live', playing && live.disabled);
   }
-  document.addEventListener('click', e => { if (more.open && !more.contains(e.target)) more.open = false; });
+  document.addEventListener('pointerdown', e => {
+    if (more.open && !more.contains(e.target)) more.open = false;
+    if (qualityMenu.open && !qualityMenu.contains(e.target)) qualityMenu.open = false;
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { more.open = false; qualityMenu.open = false; }
+  });
   new MutationObserver(sync).observe(q('#statSlotName'), {childList:true, subtree:true});
   setInterval(sync, 750);
   sync();
@@ -779,7 +816,9 @@
   }
   function sync() {
     stage.querySelectorAll('.tile').forEach(tile => {
-      const managed = fullscreen(tile) || (landscape.matches && stage.dataset.layout === '1');
+      const touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+      const managed = fullscreen(tile) || touch || tile.classList.contains('is-expanded-tile') ||
+        (landscape.matches && stage.dataset.layout === '1');
       if (managed === tile.classList.contains('overlay-managed')) return;
       tile.classList.toggle('overlay-managed', managed);
       setVisible(tile, managed);
@@ -812,7 +851,57 @@
   document.addEventListener('fullscreenchange', sync);
   document.addEventListener('webkitfullscreenchange', sync);
   document.addEventListener('tiletheaterchange', sync);
+  document.addEventListener('tileexpandchange', sync);
   landscape.addEventListener('change', sync);
   new MutationObserver(sync).observe(stage, {attributes:true, attributeFilter:['data-layout']});
   sync();
+})();
+
+/* Enlarge a tile within the existing multi-screen layout. */
+(() => {
+  const stage = document.querySelector('#stage');
+  const tiles = [...stage.querySelectorAll('.tile')];
+  let expanded = null;
+  function restore() {
+    if (!expanded) return;
+    expanded.classList.remove('is-expanded-tile');
+    expanded = null;
+    stage.classList.remove('has-expanded-tile');
+    update();
+    document.dispatchEvent(new Event('tileexpandchange'));
+  }
+  function update() {
+    tiles.forEach(tile => {
+      const button = tile.querySelector('.tile-expand');
+      const isExpanded = tile === expanded;
+      button.hidden = stage.dataset.layout === '1' || !!expanded && !isExpanded;
+      button.setAttribute('aria-label', isExpanded ? 'Ekranı küçült' : 'Ekranı büyüt');
+      button.title = isExpanded ? 'Ekranı küçült' : 'Ekranı büyüt';
+      button.setAttribute('aria-pressed', String(isExpanded));
+      button.innerHTML = isExpanded
+        ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 5V4h12v12h-1"/></svg>'
+        : svgIcon('full');
+    });
+  }
+  tiles.forEach(tile => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'tile-expand';
+    tile.append(button);
+    button.onclick = e => {
+      e.stopPropagation();
+      if (expanded === tile) { restore(); return; }
+      restore();
+      expanded = tile;
+      tile.classList.add('is-expanded-tile');
+      stage.classList.add('has-expanded-tile');
+      selectSlot(Number(tile.dataset.slot));
+      update();
+      document.dispatchEvent(new Event('tileexpandchange'));
+    };
+  });
+  document.addEventListener('click', e => {
+    if (e.target.closest('.layout-seg button')) restore();
+  }, true);
+  new MutationObserver(() => { restore(); update(); }).observe(stage, {attributes:true, attributeFilter:['data-layout']});
+  update();
 })();
