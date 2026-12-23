@@ -716,6 +716,7 @@ stageEl.addEventListener('pointerup', e => {
   if (e.pointerType !== 'touch') return;
   const tile = e.target.closest('.tile');
   if (!tile || e.target.closest('button,input,.quality-menu')) return;
+  if (tile.classList.contains('overlay-managed')) return;
   const idx = Number(tile.dataset.slot);
   const now = Date.now();
   if (lastTap.slot === idx && now - lastTap.t < 350){
@@ -730,7 +731,7 @@ stageEl.addEventListener('mouseleave', () => pokeUI()); /* 3 sn sonra gizlenir *
 let swipeState = null;
 stageEl.addEventListener('pointerdown', e => {
   const tile = e.target.closest('.tile');
-  if (!tile || e.target.closest('button,input,.quality-menu,.tile-progress')) return;
+  if (!tile || e.target.closest('button,input,.quality-menu,.tile-progress,.fs-channel-strip')) return;
   const slot = slots[Number(tile.dataset.slot)];
   if (!slot) return;
   const r = tile.getBoundingClientRect();
