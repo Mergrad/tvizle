@@ -1587,6 +1587,64 @@ function makeCard(ch){
   card.dataset.media = ch.media;
   card.dataset.group = effGroup(ch);
   card.draggable = true;
+  card.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    if (e.target.closest('button')) return;
+    const startX = e.clientX, startY = e.clientY;
+    let dragging = false, ghost = null;
+    let lpTimer = setTimeout(() => {
+      if (dragging) return;
+      pinPick = ch;
+      suppressCardClickUntil = Date.now() + 800;
+      document.body.classList.add('pin-pick-mode');
+      card.classList.add('pin-pick');
+      toast('📌 ' + ch.name + ' seçildi — şimdi bir ekran kutusuna (E1-E4) dokunun');
+      setTimeout(() => { if (pinPick === ch) clearPinPick(); }, 6000);
+    }, 450);
+    const moveH = ev => {
+      if (!dragging){
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 12) return;
+        dragging = true;
+        clearTimeout(lpTimer);
+        ghost = document.createElement('div');
+        ghost.className = 'drag-ghost2';
+        ghost.innerHTML = (ch.logo ? '<img alt="" src="' + esc(ch.logo) + '">' : '') + '<span>' + esc(ch.name) + '</span>';
+        document.body.appendChild(ghost);
+        card.classList.add('drag-src');
+      }
+      ev.preventDefault();
+      ghost.style.left = ev.clientX + 'px';
+      ghost.style.top = ev.clientY + 'px';
+      document.querySelectorAll('.pin-mini.drag-over').forEach(x => x.classList.remove('drag-over'));
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const mini = el && el.closest ? el.closest('.pin-mini') : null;
+      if (mini) mini.classList.add('drag-over');
+      if (orderEdit){
+        const tc = el && el.closest ? el.closest('.ch-card') : null;
+        if (tc && tc !== card && tc.dataset.group === card.dataset.group){
+          const rect = tc.getBoundingClientRect();
+          const midX = rect.left + rect.width / 2, midY = rect.top + rect.height / 2;
+          const after = Math.abs(ev.clientX - midX) > Math.abs(ev.clientY - midY) ? (ev.clientX > midX) : (ev.clientY > midY);
+          if (after) tc.after(card); else tc.before(card);
+        }
+      }
+    };
+    const upH = ev => {
+      clearTimeout(lpTimer);
+      window.removeEventListener('pointermove', moveH);
+      window.removeEventListener('pointerup', upH);
+      document.querySelectorAll('.pin-mini.drag-over').forEach(x => x.classList.remove('drag-over'));
+      if (!dragging) return;
+      suppressCardClickUntil = Date.now() + 500;
+      const el = document.elementFromPoint(ev.clientX, ev.clientY);
+      const mini = el && el.closest ? el.closest('.pin-mini') : null;
+      if (ghost) ghost.remove();
+      card.classList.remove('drag-src');
+      if (mini) pinChannelTo(ch, Number(mini.dataset.pingroup), Number(mini.dataset.pinindex));
+    };
+    window.addEventListener('pointermove', moveH, { passive: false });
+    window.addEventListener('pointerup', upH);
+  });
   card.addEventListener('dragstart', e => {
     card.classList.add('drag-src');
     try {
@@ -1678,7 +1736,7 @@ function makeCard(ch){
   grpBtn.onclick = e => { e.stopPropagation(); showGroupMenu(ch); };
   card.appendChild(grpBtn);
   card.append(live, favButton(ch, 'card-fav'));
-  card.onclick = () => { if (orderEdit) return; loadItem(ch); };
+  card.onclick = () => { if (orderEdit || Date.now() < suppressCardClickUntil || pinPick) return; loadItem(ch); };
   card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); loadItem(ch); } };
   return card;
 }
@@ -1861,7 +1919,10 @@ function renderPinGroups(){
         b.appendChild(lk);
         b.ondragstart = e => { try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); } catch(err){} };
       }
-      b.onclick = () => { if (g === 1) selectSlot(i); else activatePinGroup(g); };
+      b.onclick = () => {
+        if (pinPick){ const ch = pinPick; clearPinPick(); pinChannelTo(ch, g, i); return; }
+        if (g === 1) selectSlot(i); else activatePinGroup(g);
+      };
       b.ondragover = e => { e.preventDefault(); b.classList.add('drag-over'); };
       b.ondragleave = () => b.classList.remove('drag-over');
       b.ondrop = e => {
@@ -1872,21 +1933,7 @@ function renderPinGroups(){
         if (data.startsWith('ch:')){
           const url = data.slice(3);
           const ch2 = getAll().find(c => c.url === url);
-          if (!ch2) return;
-          if (g === 1){
-            const s = slots[i];
-            s.locked = true;
-            persistSlotLocks();
-            setSlotItem(s, ch2, true);
-            selectSlot(i);
-            toast('📌 E' + (i + 1) + ' sabitlendi: ' + ch2.name);
-          } else {
-            pinGroups[g] = pinGroups[g] || [null, null, null, null];
-            pinGroups[g][i] = url;
-            persistPinGroups();
-            renderPinGroups();
-            toast('📌 G' + g + ' E' + (i + 1) + ': ' + ch2.name + ' eklendi');
-          }
+          if (ch2) pinChannelTo(ch2, g, i);
           return;
         }
         const from = Number(data);
@@ -1918,6 +1965,32 @@ $('#btnPlayPinned').onclick = () => {
   });
   toast(n ? ('▶ ' + n + ' sabit ekran oynatılıyor') : 'Sabitlenmiş ekran yok — kanalı şeride sürükleyin');
 };
+let pinPick = null;
+let suppressCardClickUntil = 0;
+function pinChannelTo(ch, g, i){
+  if (!ch) return;
+  if (g === 1){
+    const s = slots[i];
+    if (!s) return;
+    s.locked = true;
+    persistPinLocksSafe();
+    setSlotItem(s, ch, true);
+    selectSlot(i);
+    toast('📌 E' + (i + 1) + ' sabitlendi: ' + ch.name);
+  } else {
+    pinGroups[g] = pinGroups[g] || [null, null, null, null];
+    pinGroups[g][i] = ch.url;
+    persistPinGroups();
+    renderPinGroups();
+    toast('📌 G' + g + ' E' + (i + 1) + ': ' + ch.name + ' eklendi');
+  }
+}
+function persistPinLocksSafe(){ if (typeof persistSlotLocks === 'function') persistSlotLocks(); }
+function clearPinPick(){
+  pinPick = null;
+  document.body.classList.remove('pin-pick-mode');
+  $$('.ch-card.pin-pick').forEach(c => c.classList.remove('pin-pick'));
+}
 function loadItem(ch){
   if (isRadioItem(ch)) startRadio(ch);
   else loadTvItem(ch);
