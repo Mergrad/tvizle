@@ -202,7 +202,6 @@ let statTickN = 0;
 function statTick(){
   let changed = false;
   slots.forEach(s => { if (s.playing && s.item){ statAdd('tv', s.item.url); changed = true; s.watchSec = (s.watchSec || 0) + 1; if (segments[s.idx]) segments[s.idx].sec++; } });
-  slots.forEach(s => { if (s.timeEl) s.timeEl.textContent = '⏱ ' + fmtDur(s.watchSec || 0) + ' · Σ ' + fmtDur(watchSecOf(s.item)); });
   if (bg.playing && bg.item){ statAdd('radio', bg.item.url); changed = true; if (segments.bg) segments.bg.sec++; }
   if (!changed) return;
   updateStatsBar();
@@ -303,6 +302,7 @@ async function loadChannels(force){
     if (!channels.length) toast('Kanal listesi yüklenemedi: ' + e.message);
   }
   if (!lastTv && channels.length) lastTv = channels[0];
+  mergeUserAdded('tv');
   updateCounts();
   if (media === 'tv'){ buildChips(); render(); }
   updateLoading();
@@ -324,6 +324,7 @@ async function loadRadios(force){
     if (emb.length) radios = tagMedia(emb, 'radio');
     else if (!radios.length && media === 'radio') toast('Radyo listesi yüklenemedi');
   }
+  mergeUserAdded('radio');
   updateCounts();
   if (media === 'radio'){ buildChips(); render(); }
   updateLoading();
@@ -621,7 +622,7 @@ function createTiles(){
       item: null, hls: null, levels: [],
       srcList: [], srcIdx: 0, tries: 0,
       playing: false, started: false, wantPlay: false, suspending: false,
-      muted: i !== 0, volume: 1, timer: null, watchSec: 0, locked: false, seekStreak: null, brightness: 1,
+      muted: i !== 0, volume: 1, timer: null, watchSec: 0, locked: false, seekStreak: null, seekStreak: null, brightness: 1,
     };
     slots[i] = slot;
     slot.video.addEventListener('playing', () => {
@@ -726,7 +727,7 @@ stageEl.addEventListener('pointerup', e => {
     lastTap = { t: now, slot: idx };
   }
 });
-stageEl.addEventListener('mouseleave', () => pokeUI());
+stageEl.addEventListener('mouseleave', () => pokeUI()); /* 3 sn sonra gizlenir */
 let swipeState = null;
 stageEl.addEventListener('pointerdown', e => {
   const tile = e.target.closest('.tile');
@@ -1046,6 +1047,7 @@ function setSlotItem(slot, ch, autoplay){
   slot.item = ch;
   slot.watchSec = 0;
   slot.seekStreak = null;
+  slot.seekStreak = null;
   try { slot.video.playbackRate = 1; } catch(e){}
   if (slot.speedLabel) slot.speedLabel.textContent = '1x';
   lastTv = ch;
@@ -1176,15 +1178,21 @@ function dblTapAction(slot, clientX){
 function updateTileProgress(slot){
   if (!slot.progFill) return;
   const v = slot.video;
-  let pct = 0;
+  let pct = 0, curTxt = '--:--';
   try {
-    if (isFinite(v.duration) && v.duration > 0) pct = (v.currentTime / v.duration) * 100;
-    else if (v.buffered.length){
+    if (isFinite(v.duration) && v.duration > 0){
+      pct = (v.currentTime / v.duration) * 100;
+      curTxt = fmtDur(v.currentTime) + ' / ' + fmtDur(v.duration);
+    } else if (v.buffered.length){
       const s = v.buffered.start(0), en = v.buffered.end(v.buffered.length - 1);
-      if (en > s) pct = ((v.currentTime - s) / (en - s)) * 100;
+      if (en > s){
+        pct = ((v.currentTime - s) / (en - s)) * 100;
+        curTxt = fmtDur(Math.max(0, v.currentTime - s)) + ' / ' + fmtDur(en - s);
+      }
     }
   } catch(e){}
   slot.progFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (slot.timeEl) slot.timeEl.textContent = curTxt;
 }
 function seekSlot(slot, delta){
   try {
@@ -1930,7 +1938,6 @@ function render(){
 
   const list = getFiltered();
   const isRadio = media === 'radio';
-  $('#gridTitle').textContent = isRadio ? 'Radyolar' : 'Kanallar';
   $('#btnGrouped').textContent = list.length + (isRadio ? ' radyo' : ' kanal');
   $('#emptyTitle').textContent = isRadio ? 'Radyo bulunamadı' : 'Kanal bulunamadı';
   $('#gridEmpty').classList.toggle('hidden', list.length > 0);
@@ -2670,6 +2677,128 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= kurulum / toast / sw / mediaSession ================= */
+/* ---- yeni kanal/radyo tarama (cihazda saklanır) ---- */
+function loadUserAdded(){
+  try { const a = JSON.parse(store.get('tv_user_added', '{}')); return { tv: Array.isArray(a.tv) ? a.tv : [], radio: Array.isArray(a.radio) ? a.radio : [] }; } catch(e){ return { tv: [], radio: [] }; }
+}
+function mergeUserAdded(kind){
+  const added = loadUserAdded()[kind === 'radio' ? 'radio' : 'tv'];
+  if (!added.length) return;
+  const arr = kind === 'radio' ? radios : channels;
+  const have = new Set(arr.map(c => c.url));
+  added.forEach(c => { if (c && c.url && c.name && !have.has(c.url)) arr.push({ ...c, media: kind }); });
+}
+function cleanScanName(n){
+  let s = String(n || '');
+  s = s.replace(/\s*\((\d+p|SD|HD|FHD|4K)[^)]*\)/gi, ' ');
+  s = s.replace(/\s*\[[^\]]*\]/g, ' ');
+  s = s.replace(/\s*\([^)]*\)\s*$/, '');
+  s = s.replace(/\s+(Turkiye|Türkiye|TURKEY|Turkey)\s*$/i, '');
+  s = s.replace(/\s+(256|128|320|64)\s*$/, '');
+  return s.replace(/\s+/g, ' ').trim();
+}
+function radioGroupOf(name, tags){
+  const low = (name + ' ' + (tags || '')).toLowerCase();
+  const nn = normName(name);
+  if (nn.startsWith('trt')) return 'TRT';
+  if (/spor/.test(low)) return 'Spor';
+  if (/(ntvradyo|ahaber|cnnturk|haberturk|rsfm)/.test(nn)) return 'Haber';
+  if (/(islamic|islami|ilahi|kuran|tasavvuf|lale|akra)/.test(low)) return 'Dini';
+  if (/(arabesk|damar|fantazi)/.test(low)) return 'Arabesk';
+  if (/(türkü|turku|folk|karadeniz|ege hav|ankara hav)/.test(low)) return 'Türkü';
+  if (/(nostalji|90lar|45lik|altinsarkilar|retro)/.test(nn)) return 'Nostalji';
+  if (/(rock|alternative|indie|house|dance|electronic|jazz|metal|clubbin|techno|virgin)/.test(low)) return 'Rock & Yabancı';
+  return 'Pop';
+}
+const SCAN_EXCLUDE_RADIO = new Set(['joyturkfm', 'powerturkfm', 'superfm999', 'super2fm', 'trthaberradyo', 'halktv', 'virgin']);
+async function scanForNewItems(){
+  const btn = $('#btnScanNew');
+  const st = $('#scanStatus');
+  if (btn) btn.disabled = true;
+  const setStatus = s => { if (st) st.textContent = s; };
+  let addedTv = 0, addedRadio = 0;
+  try {
+    setStatus('🔍 iptv-org Türkiye listesi taranıyor…');
+    const res = await fetch('https://iptv-org.github.io/iptv/countries/tr.m3u');
+    if (res.ok){
+      const text = await res.text();
+      const haveUrl = new Set(channels.map(c => c.url));
+      const haveName = new Set(channels.map(c => normName(c.name)));
+      const fresh = [];
+      let cur = null;
+      for (const rawLine of text.split(/\r?\n/)){
+        const line = rawLine.trim();
+        if (line.startsWith('#EXTINF')){
+          const logo = (line.match(/tvg-logo="([^"]*)"/) || [])[1] || '';
+          const grp = (line.match(/group-title="([^"]*)"/) || [])[1] || '';
+          const tid = (line.match(/tvg-id="([^"]*)"/) || [])[1] || '';
+          cur = { name: cleanScanName(line.slice(line.lastIndexOf(',') + 1)), logo, grp, tid };
+        } else if (line && !line.startsWith('#') && cur){
+          const u = line;
+          const base = (cur.tid || '').split('@')[0];
+          const excluded = /alzahra|almahriah|elsharq|luys|bein|eurosport|vavoo/i.test(cur.name + ' ' + u) || u.includes('workers.dev');
+          if (u.startsWith('https://') && cur.name && !haveUrl.has(u) && !haveName.has(normName(cur.name)) && !excluded && (!base || /\.tr$/i.test(base))){
+            let g = GROUP_TR[(cur.grp || '').split(';')[0].trim()] || 'Genel';
+            if (g === 'Genel' && /artidijital|taksimbilisim|yayin\.com\.tr/.test(u)) g = 'Yerel';
+            const entry = { name: cur.name, logo: cur.logo, group: g, url: u, urls: [u], media: 'tv' };
+            if (base){ entry.id = base; if (g === 'Haber' || g === 'Spor') entry.epg = base; }
+            fresh.push(entry);
+            haveUrl.add(u); haveName.add(normName(cur.name));
+          }
+          cur = null;
+        }
+      }
+      if (fresh.length){
+        const saved = loadUserAdded();
+        const haveSaved = new Set(saved.tv.map(c => c.url));
+        fresh.forEach(c => { if (!haveSaved.has(c.url)) saved.tv.push(c); });
+        store.set('tv_user_added', JSON.stringify(saved));
+        fresh.forEach(c => channels.push(c));
+        addedTv = fresh.length;
+      }
+    }
+    setStatus('🔍 Radio Browser taranıyor…');
+    try {
+      const rres = await fetch('https://de1.api.radio-browser.info/json/stations/search?country=' + encodeURIComponent('Türkiye') + '&order=clickcount&reverse=true&hidebroken=true&limit=400');
+      if (rres.ok){
+        const list = await rres.json();
+        const haveUrl = new Set(radios.map(c => c.url));
+        const haveName = new Set(radios.map(c => normName(c.name)));
+        const fresh = [];
+        (Array.isArray(list) ? list : []).forEach(s => {
+          const u = (s.url_resolved || s.url || '').trim();
+          const nm = cleanScanName(s.name || '');
+          if (!u.startsWith('https://') || !nm || (s.clickcount || 0) < 10) return;
+          if (haveUrl.has(u) || haveName.has(normName(nm)) || SCAN_EXCLUDE_RADIO.has(normName(nm))) return;
+          fresh.push({ name: nm, logo: (s.favicon && s.favicon !== 'null') ? s.favicon : '', group: radioGroupOf(nm, s.tags || ''), url: u, urls: [u], media: 'radio' });
+          haveUrl.add(u); haveName.add(normName(nm));
+        });
+        if (fresh.length){
+          const saved = loadUserAdded();
+          const haveSaved = new Set(saved.radio.map(c => c.url));
+          fresh.forEach(c => { if (!haveSaved.has(c.url)) saved.radio.push(c); });
+          store.set('tv_user_added', JSON.stringify(saved));
+          fresh.forEach(c => radios.push(c));
+          addedRadio = fresh.length;
+        }
+      }
+    } catch(e){ console.warn('radyo tarama atlandı:', e.message); }
+    updateCounts();
+    buildChips(); render();
+    const msg = (addedTv || addedRadio)
+      ? ('✅ ' + addedTv + ' yeni kanal, ' + addedRadio + ' yeni radyo eklendi')
+      : 'Yeni kanal/radyo bulunamadı — liste güncel';
+    setStatus(msg);
+    toast('🔍 Tarama tamam: +' + addedTv + ' kanal, +' + addedRadio + ' radyo');
+  } catch(e){
+    setStatus('Tarama yapılamadı (internet gerekli): ' + e.message);
+    toast('Tarama başarısız — internet bağlantısını kontrol edin');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+$('#btnScanNew').onclick = scanForNewItems;
+
 async function downloadSingleFile(){
   if (location.protocol === 'file:'){ toast('Bu zaten tek dosya sürümü 📄'); return; }
   toast('Tek dosya hazırlanıyor…');

@@ -1699,5 +1699,734 @@
   "urls": [
    "https://yayin5.radyohizmeti.com/8090/stream;"
   ]
+ },
+ {
+  "name": "Radyo Karadeniz",
+  "logo": "https://radyokaradeniz.com/uploads/settings/logo_69fcfb84e4cd6.png",
+  "group": "Türkü",
+  "url": "https://radyomar.80.yayin.com.tr/;",
+  "urls": [
+   "https://radyomar.80.yayin.com.tr/;"
+  ]
+ },
+ {
+  "name": "Azadi Fm",
+  "logo": "http://canlikurtceradyodinle.com/favicon.ico",
+  "group": "Pop",
+  "url": "https://amed.ozelip.com/8040/;",
+  "urls": [
+   "https://amed.ozelip.com/8040/;"
+  ]
+ },
+ {
+  "name": "Çağrı FM Diyarbakır",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://anadolu.liderhost.com.tr/8002/stream?/;stream.mp3",
+  "urls": [
+   "https://anadolu.liderhost.com.tr/8002/stream?/;stream.mp3"
+  ]
+ },
+ {
+  "name": "Halk Radyo",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://anadolu.liderhost.com.tr:10876/;",
+  "urls": [
+   "https://anadolu.liderhost.com.tr:10876/;"
+  ]
+ },
+ {
+  "name": "Radyo İlahi",
+  "logo": "",
+  "group": "Dini",
+  "url": "https://anadolu.liderhost.com.tr:10994/;",
+  "urls": [
+   "https://anadolu.liderhost.com.tr:10994/;"
+  ]
+ },
+ {
+  "name": "(93.0) IGDIR FM",
+  "logo": "https://www.radyodinle.one/img/205x205/igdir-fm.jpg",
+  "group": "Pop",
+  "url": "https://yayin.yayindakiler.com:4158/;",
+  "urls": [
+   "https://yayin.yayindakiler.com:4158/;"
+  ]
+ },
+ {
+  "name": "Radio Clubbin",
+  "logo": "https://ui-avatars.com/api/?name=Radio+Clubbin&background=1d4f91&color=fff&size=128&format=png&rounded=true&bold=true",
+  "group": "Rock & Yabancı",
+  "url": "https://radioclu.80.yayin.com.tr/stream.nsv",
+  "urls": [
+   "https://radioclu.80.yayin.com.tr/stream.nsv"
+  ]
+ },
+ {
+  "name": "Energy 2000",
+  "logo": "https://i.ibb.co/C54xs02k/logo.png",
+  "group": "Rock & Yabancı",
+  "url": "https://free.rcast.net/73238",
+  "urls": [
+   "https://free.rcast.net/73238"
+  ]
+ },
+ {
+  "name": "Joy Türk Akustik",
+  "logo": "https://www.canliradyodinle.fm/wp-content/uploads/joy-turk-akustik.jpg",
+  "group": "Pop",
+  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/JOYTURK_AKUSTIK128AAC.aac?/;stream.mp3",
+  "urls": [
+   "https://playerservices.streamtheworld.com/api/livestream-redirect/JOYTURK_AKUSTIK128AAC.aac?/;stream.mp3"
+  ]
+ },
+ {
+  "name": "Solfej FM",
+  "logo": "https://r.resimlink.com/dxzAm2.png",
+  "group": "Pop",
+  "url": "https://solfejfm.netradyo.tr/stream",
+  "urls": [
+   "https://solfejfm.netradyo.tr/stream"
+  ]
+ },
+ {
+  "name": "Radio Mydonose",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://29083.live.streamtheworld.com/RADIO_MYDONOSE128AAC.aac?/;stream.mp3",
+  "urls": [
+   "https://29083.live.streamtheworld.com/RADIO_MYDONOSE128AAC.aac?/;stream.mp3"
+  ]
+ },
+ {
+  "name": "MealFM",
+  "logo": "https://bestefm.com/assets/mealfm__logo.png",
+  "group": "Dini",
+  "url": "https://eu4.fastcast4u.com/proxy/ilahifm/stream",
+  "urls": [
+   "https://eu4.fastcast4u.com/proxy/ilahifm/stream"
+  ]
+ },
+ {
+  "name": "Radyo Odtu Easy",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://stream3.radyoodtu.com.tr:8000/easy",
+  "urls": [
+   "https://stream3.radyoodtu.com.tr:8000/easy"
+  ]
+ },
+ {
+  "name": "Mayday Records Radio",
+  "logo": "https://maydayrecords.net/favicon.ico",
+  "group": "Rock & Yabancı",
+  "url": "https://stream.maydayrecords.net/radio/8000/maydayrecords.mp3?1781007629",
+  "urls": [
+   "https://stream.maydayrecords.net/radio/8000/maydayrecords.mp3?1781007629"
+  ]
+ },
+ {
+  "name": "Loops Radio House Station",
+  "logo": "https://loopsradio.com/wp-content/uploads/2023/09/cropped-loopsradiofaviconred-180x180.png",
+  "group": "Rock & Yabancı",
+  "url": "https://loopsdeep.ozelip.com/7806/stream",
+  "urls": [
+   "https://loopsdeep.ozelip.com/7806/stream"
+  ]
+ },
+ {
+  "name": "Hedef Radyo",
+  "logo": "https://ik.imagekit.io/eywz9hvpg/pal/media/media/18/files/media_hedef-radyo-default-image_15042026044308_69df95eccf956.jpg",
+  "group": "Dini",
+  "url": "https://ssldyg.radyotvonline.com/live/hedefradyo.stream/playlist.m3u8",
+  "urls": [
+   "https://ssldyg.radyotvonline.com/live/hedefradyo.stream/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "KTU",
+  "logo": "https://www.ktu.edu.tr/image/tr_bg.png",
+  "group": "Rock & Yabancı",
+  "url": "https://sslyayin.netyayin.net/radyoktu/stream/;type=mp3",
+  "urls": [
+   "https://sslyayin.netyayin.net/radyoktu/stream/;type=mp3"
+  ]
+ },
+ {
+  "name": "Hemdem Radyo",
+  "logo": "https://hemdemradyo.com/gri.png",
+  "group": "Pop",
+  "url": "https://yayin.hemdemradyo.com/",
+  "urls": [
+   "https://yayin.hemdemradyo.com/"
+  ]
+ },
+ {
+  "name": "MPL Radyo",
+  "logo": "https://www.mihr.com/Content/images/mihrcom.ico",
+  "group": "Pop",
+  "url": "https://canli.hidayetradyolari.com/listen/mpl_radyo/radio.mp3",
+  "urls": [
+   "https://canli.hidayetradyolari.com/listen/mpl_radyo/radio.mp3"
+  ]
+ },
+ {
+  "name": "Bitlis FM 98.8",
+  "logo": "https://www.bitlisfm.com.tr/wp-content/uploads/2024/12/bitlisfm_logo.png",
+  "group": "Pop",
+  "url": "https://ssl22.radyotelekom.com:8172/;",
+  "urls": [
+   "https://ssl22.radyotelekom.com:8172/;"
+  ]
+ },
+ {
+  "name": "RADYO ŞAMPİYON",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radyo.yayin.com.tr:4106/stream",
+  "urls": [
+   "https://radyo.yayin.com.tr:4106/stream"
+  ]
+ },
+ {
+  "name": "Sivas FM",
+  "logo": "https://www.sivasfm.com.tr/wp-content/uploads/2021/10/favico.png",
+  "group": "Dini",
+  "url": "https://yayin2.canliyayin.org:10960/;stream",
+  "urls": [
+   "https://yayin2.canliyayin.org:10960/;stream"
+  ]
+ },
+ {
+  "name": "Radyo Gökçeada",
+  "logo": "https://www.radyogokceada.net/favicon.ico",
+  "group": "Rock & Yabancı",
+  "url": "https://radyo.yayin.com.tr:6179/;",
+  "urls": [
+   "https://radyo.yayin.com.tr:6179/;"
+  ]
+ },
+ {
+  "name": "Süleymanlı Haber",
+  "logo": "https://scontent-ber1-1.xx.fbcdn.net/v/t39.30808-1/475788548_122206616528079511_3495542322214287251_n.jpg?stp=c0.5000x0.5000f_dst-jpg_e15_p655x655_q70_tt1_u&efg=eyJ1cmxnZW4iOiJ1cmxnZW5fZnJvbV91cmwifQ&_nc_cid=0&_nc_ad=z-m&_nc_ht=scontent-ber1-1.xx&_nc_cat=106&_nc_ohc=GCkIhQ947b4Q7kNvwGihBhj&_nc_gid=Uj1kOv_5wjAbFU0mGAgWSQ&ccb=1-7&_nc_sid=f907e8&oh=00_AQR0lz5rvQgwP-p8XoigaMfL3xAlE2iTZiH8MrFHs7MQBw&oe=6B05DF4D",
+  "group": "Pop",
+  "url": "https://radyo2.fkbs.com.tr/8048/stream",
+  "urls": [
+   "https://radyo2.fkbs.com.tr/8048/stream"
+  ]
+ },
+ {
+  "name": "Barış Radyo 104.8",
+  "logo": "https://www.canliradyodinle.fm/wp-content/uploads/barisr-adyo.jpg",
+  "group": "Dini",
+  "url": "https://yayin2.canliyayin.org:9350/stream?/;stream.mp3",
+  "urls": [
+   "https://yayin2.canliyayin.org:9350/stream?/;stream.mp3"
+  ]
+ },
+ {
+  "name": "fark radyo",
+  "logo": "",
+  "group": "Rock & Yabancı",
+  "url": "https://farkradyo.ozelip.com.tr:8058/stream",
+  "urls": [
+   "https://farkradyo.ozelip.com.tr:8058/stream"
+  ]
+ },
+ {
+  "name": "Radyo EN",
+  "logo": "https://www.radyoen.com.tr/images/radyo-en-logo.png",
+  "group": "Dini",
+  "url": "https://yayin2.canliyayin.org:7222/;",
+  "urls": [
+   "https://yayin2.canliyayin.org:7222/;"
+  ]
+ },
+ {
+  "name": "RadioTEDU Lo-Fi",
+  "logo": "https://radiotedu.com/wp-content/uploads/2026/08/radiotedu-station-logos-v2/radiotedu-lo-fi.png",
+  "group": "Pop",
+  "url": "https://stream.radiotedu.com/lofi",
+  "urls": [
+   "https://stream.radiotedu.com/lofi"
+  ]
+ },
+ {
+  "name": "RADYO 90",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://live.radyo.in/9054/stream",
+  "urls": [
+   "https://live.radyo.in/9054/stream"
+  ]
+ },
+ {
+  "name": "Radyo Duygusal",
+  "logo": "https://radyoduygusal.com/uploads/favicon/oooooooo.jpg",
+  "group": "Pop",
+  "url": "https://radyoduygusal.kesintisizyayin.com:9596/;*.nsv",
+  "urls": [
+   "https://radyoduygusal.kesintisizyayin.com:9596/;*.nsv"
+  ]
+ },
+ {
+  "name": "Power Deep",
+  "logo": "https://cdn.powergroup.com.tr/image/300x300/powerapp/channels/v3/logo_637.png",
+  "group": "Rock & Yabancı",
+  "url": "https://listen.powerapp.com.tr/powerdeep/abr/powerdeep/128/playlist.m3u8",
+  "urls": [
+   "https://listen.powerapp.com.tr/powerdeep/abr/powerdeep/128/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "Yaren FM",
+  "logo": "https://tarsusfm.com.tr/favicon.ico",
+  "group": "Türkü",
+  "url": "https://yarenfmn.80.yayin.com.tr//stream",
+  "urls": [
+   "https://yarenfmn.80.yayin.com.tr//stream"
+  ]
+ },
+ {
+  "name": "MEGASITE",
+  "logo": "https://www.megasite.com.tr/wp-content/uploads/2022/10/logo.png",
+  "group": "Pop",
+  "url": "https://stream.netradyom.com/listen/megasite/radio.mp3",
+  "urls": [
+   "https://stream.netradyom.com/listen/megasite/radio.mp3"
+  ]
+ },
+ {
+  "name": "Konya İsra FM",
+  "logo": "https://www.canliradyodinle.fm/wp-content/uploads/isra-fm.jpg",
+  "group": "Dini",
+  "url": "https://yayin2.canliyayin.org:8210/;stream",
+  "urls": [
+   "https://yayin2.canliyayin.org:8210/;stream"
+  ]
+ },
+ {
+  "name": "EZGİ RADYO",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://sslyayin.netyayin.net/elazigezgiradyo/stream/;",
+  "urls": [
+   "https://sslyayin.netyayin.net/elazigezgiradyo/stream/;"
+  ]
+ },
+ {
+  "name": "RADYO ZERGAN (47)",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://sslyayin.netyayin.net/radyozergan/;",
+  "urls": [
+   "https://sslyayin.netyayin.net/radyozergan/;"
+  ]
+ },
+ {
+  "name": "Mydonose Türk",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://27913.live.streamtheworld.com/MYDONOSE_TURK128AAC.aac?/;stream.mp3",
+  "urls": [
+   "https://27913.live.streamtheworld.com/MYDONOSE_TURK128AAC.aac?/;stream.mp3"
+  ]
+ },
+ {
+  "name": "Coastiva Radio",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radio.coastiva.travel/listen/coastiva_radio/radio.mp3",
+  "urls": [
+   "https://radio.coastiva.travel/listen/coastiva_radio/radio.mp3"
+  ]
+ },
+ {
+  "name": "Ülke Radyo",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://ssl4.radyotvonline.com/radyohome/ulkeradyo.stream_aac/playlist.m3u8",
+  "urls": [
+   "https://ssl4.radyotvonline.com/radyohome/ulkeradyo.stream_aac/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "Fırat FM",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://anadolu.liderhost.com.tr:10912/;",
+  "urls": [
+   "https://anadolu.liderhost.com.tr:10912/;"
+  ]
+ },
+ {
+  "name": "Loops Radio Progressive",
+  "logo": "https://loopsradio.com/wp-content/uploads/2023/09/cropped-loopsradiofaviconred-180x180.png",
+  "group": "Pop",
+  "url": "https://progressive.ozelip.com/7670/stream",
+  "urls": [
+   "https://progressive.ozelip.com/7670/stream"
+  ]
+ },
+ {
+  "name": "Radyo RAP",
+  "logo": "https://i.hizliresim.com/4tnay77sj.png",
+  "group": "Pop",
+  "url": "https://radyo1.radyo-dinle.tc:7123/stream",
+  "urls": [
+   "https://radyo1.radyo-dinle.tc:7123/stream"
+  ]
+ },
+ {
+  "name": "RADYO D",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://moondigitaledge2.radyotvonline.net/radyod/playlist.m3u8",
+  "urls": [
+   "https://moondigitaledge2.radyotvonline.net/radyod/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "İstanbul FM Alaturka",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://yayin.istanbulfm.com.tr/istanbulfm/alaturka/playlist.m3u8",
+  "urls": [
+   "https://yayin.istanbulfm.com.tr/istanbulfm/alaturka/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "Radyo izmir fm",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://usa4.fastcast4u.com/proxy/radyoizmirfm?mp=/mp3stream128",
+  "urls": [
+   "https://usa4.fastcast4u.com/proxy/radyoizmirfm?mp=/mp3stream128"
+  ]
+ },
+ {
+  "name": "Radyo Sinerji",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radio.guventechnology.com/9994/stream",
+  "urls": [
+   "https://radio.guventechnology.com/9994/stream"
+  ]
+ },
+ {
+  "name": "DT NOSTALJİ",
+  "logo": "",
+  "group": "Nostalji",
+  "url": "https://canli.dtnostalji.com.tr/9999/stream",
+  "urls": [
+   "https://canli.dtnostalji.com.tr/9999/stream"
+  ]
+ },
+ {
+  "name": "Mayday Records",
+  "logo": "https://i.postimg.cc/ZnsgHRtW/android-chrome-512x512.png",
+  "group": "Rock & Yabancı",
+  "url": "https://stream.maydayrecords.net/radio/8000/maydayrecords.mp3",
+  "urls": [
+   "https://stream.maydayrecords.net/radio/8000/maydayrecords.mp3"
+  ]
+ },
+ {
+  "name": "Radyo Eksen",
+  "logo": "",
+  "group": "Rock & Yabancı",
+  "url": "https://dygedge.radyotvonline.net/radyoeksen/playlist.m3u8",
+  "urls": [
+   "https://dygedge.radyotvonline.net/radyoeksen/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "Radyo Meal Türkçe Kuran Meali",
+  "logo": "https://play-lh.googleusercontent.com/hopCM5G9XGBpqzPMG2kgNt6-F_2Y6MtsxdNX2aSylSNkXVuje9AFi4OK3Fk-Pg0ekID-Y2qp6aw-HrDGmHwPd1Y=w480-h960",
+  "group": "Dini",
+  "url": "https://anadolu.liderhost.com.tr:10995/;",
+  "urls": [
+   "https://anadolu.liderhost.com.tr:10995/;"
+  ]
+ },
+ {
+  "name": "SEYDİŞEHİR FM",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radyo.yayin.com.tr:4142/strem",
+  "urls": [
+   "https://radyo.yayin.com.tr:4142/strem"
+  ]
+ },
+ {
+  "name": "Radyo Mori",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://amed.ozelip.com/8040/stream",
+  "urls": [
+   "https://amed.ozelip.com/8040/stream"
+  ]
+ },
+ {
+  "name": "RADYO MÜZEYYEN",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://moondigitaledge.radyotvonline.net/muzeyyen/playlist.m3u8",
+  "urls": [
+   "https://moondigitaledge.radyotvonline.net/muzeyyen/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "FENOMEN AKUSTIK",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://live.radyofenomen.com/fenomenakustik/abr/fenomenakustik/128/chunks.m3u8",
+  "urls": [
+   "https://live.radyofenomen.com/fenomenakustik/abr/fenomenakustik/128/chunks.m3u8"
+  ]
+ },
+ {
+  "name": "RadyoAura",
+  "logo": "https://radioaurastorage2.blob.core.windows.net/music-files/station-branding/radyoaura/logo.jpg",
+  "group": "Rock & Yabancı",
+  "url": "https://stream.radiaura.net/station-ea8ab46e-ae01-4b71-ad9a-fef58665b89c",
+  "urls": [
+   "https://stream.radiaura.net/station-ea8ab46e-ae01-4b71-ad9a-fef58665b89c"
+  ]
+ },
+ {
+  "name": "RadioTEDU Classic FLAC",
+  "logo": "https://radiotedu.com/wp-content/uploads/2026/08/radiotedu-station-logos-v2/radiotedu-classic.png",
+  "group": "Pop",
+  "url": "https://stream.radiotedu.com/classic-flac",
+  "urls": [
+   "https://stream.radiotedu.com/classic-flac"
+  ]
+ },
+ {
+  "name": "DOĞAN 21",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radyo.yayindakiler.com:3024/",
+  "urls": [
+   "https://radyo.yayindakiler.com:3024/"
+  ]
+ },
+ {
+  "name": "ÖMÜR RADYO",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://live.sinirsizhost.com/8036/stream",
+  "urls": [
+   "https://live.sinirsizhost.com/8036/stream"
+  ]
+ },
+ {
+  "name": "Radyo Sarıkamış",
+  "logo": "https://www.radyosarikamis.com/uploads/logo/sarisakmislogo.png",
+  "group": "Pop",
+  "url": "https://live.radyositesihazir.com:8004/stream",
+  "urls": [
+   "https://live.radyositesihazir.com:8004/stream"
+  ]
+ },
+ {
+  "name": "Hedgehog Radio",
+  "logo": "https://hedgehogradio.com/public/art/avatar-400.png",
+  "group": "Rock & Yabancı",
+  "url": "https://stream.hedgehogradio.com/radio.mp3",
+  "urls": [
+   "https://stream.hedgehogradio.com/radio.mp3"
+  ]
+ },
+ {
+  "name": "RADYO MEYDAN",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://live.sinirsizhost.com/8042/stream",
+  "urls": [
+   "https://live.sinirsizhost.com/8042/stream"
+  ]
+ },
+ {
+  "name": "Radyo ilef",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radyoilef.ankara.edu.tr/live",
+  "urls": [
+   "https://radyoilef.ankara.edu.tr/live"
+  ]
+ },
+ {
+  "name": "KENT RADYO",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://anadolu.liderhost.com.tr:10906/",
+  "urls": [
+   "https://anadolu.liderhost.com.tr:10906/"
+  ]
+ },
+ {
+  "name": "Fenomen Clubbin",
+  "logo": "",
+  "group": "Rock & Yabancı",
+  "url": "https://live.radyofenomen.com/fenomenclubbin/256/chunks.m3u8",
+  "urls": [
+   "https://live.radyofenomen.com/fenomenclubbin/256/chunks.m3u8"
+  ]
+ },
+ {
+  "name": "BOĞAZ FM",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radyo.yayin.com.tr:5938/",
+  "urls": [
+   "https://radyo.yayin.com.tr:5938/"
+  ]
+ },
+ {
+  "name": "POWERTÜRK TAPTAZE",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://listen.powerapp.com.tr/powerturktaptaze/abr/playlist.m3u8",
+  "urls": [
+   "https://listen.powerapp.com.tr/powerturktaptaze/abr/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "Bizim Radyo",
+  "logo": "https://bizimradyo.com/icons/icon-512.png",
+  "group": "Dini",
+  "url": "https://yayin.bizimradyo.com/listen/bizim_radyo/radio.mp3",
+  "urls": [
+   "https://yayin.bizimradyo.com/listen/bizim_radyo/radio.mp3"
+  ]
+ },
+ {
+  "name": "Show 90’lar",
+  "logo": "",
+  "group": "Nostalji",
+  "url": "https://listen.radyotvonline.net/hls/play/show_90lar.m3u8",
+  "urls": [
+   "https://listen.radyotvonline.net/hls/play/show_90lar.m3u8"
+  ]
+ },
+ {
+  "name": "Rüzgar FM",
+  "logo": "",
+  "group": "Arabesk",
+  "url": "https://radyo.sohbetnette.com/stream",
+  "urls": [
+   "https://radyo.sohbetnette.com/stream"
+  ]
+ },
+ {
+  "name": "Karadeniz Akustik",
+  "logo": "https://ui-avatars.com/api/?name=Karadeniz+Akustik&background=1d4f91&color=fff&size=128&format=png&rounded=true&bold=true",
+  "group": "Türkü",
+  "url": "https://karadenizakustik.radyotvonline.net/?type=http&nocache=3230",
+  "urls": [
+   "https://karadenizakustik.radyotvonline.net/?type=http&nocache=3230"
+  ]
+ },
+ {
+  "name": "HKÜ Radyo 106.8",
+  "logo": "https://www.hku.edu.tr/wp-content/themes/hku/assets/images/hku-radyo-logo.png",
+  "group": "Pop",
+  "url": "https://radio.hku.edu.tr/listen/hku_radyo/radio.mp3",
+  "urls": [
+   "https://radio.hku.edu.tr/listen/hku_radyo/radio.mp3"
+  ]
+ },
+ {
+  "name": "BURSA FM",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radyo.yayin.com.tr:1055/",
+  "urls": [
+   "https://radyo.yayin.com.tr:1055/"
+  ]
+ },
+ {
+  "name": "Danceland",
+  "logo": "",
+  "group": "Rock & Yabancı",
+  "url": "https://moondigitaledge.radyotvonline.net/danceland/playlist.m3u8",
+  "urls": [
+   "https://moondigitaledge.radyotvonline.net/danceland/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "CLASSICLAND",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://moondigitaledge.radyotvonline.net/classicland/playlist.m3u8",
+  "urls": [
+   "https://moondigitaledge.radyotvonline.net/classicland/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "YENİ POP",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/SC006_SO1AAC.aac",
+  "urls": [
+   "https://playerservices.streamtheworld.com/api/livestream-redirect/SC006_SO1AAC.aac"
+  ]
+ },
+ {
+  "name": "TURKUVAZ ROMANTİK",
+  "logo": "",
+  "group": "Türkü",
+  "url": "https://trkvz-radyolar.ercdn.net/turkuvazromantik/playlist.m3u8",
+  "urls": [
+   "https://trkvz-radyolar.ercdn.net/turkuvazromantik/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "Radyo Dede Bilişim Test Yayını",
+  "logo": "https://dedebilisim.com.tr/uploads/settings/1779818800_DedeBili%C5%9Fim%20logo%20yaz%C4%B1-crop.png",
+  "group": "Pop",
+  "url": "https://live.sinirsizhost.com.tr/8080/stream",
+  "urls": [
+   "https://live.sinirsizhost.com.tr/8080/stream"
+  ]
+ },
+ {
+  "name": "Radyo Voyage",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://ssldyg.radyotvonline.com/pozitif/smil:voyage.smil/playlist.m3u8",
+  "urls": [
+   "https://ssldyg.radyotvonline.com/pozitif/smil:voyage.smil/playlist.m3u8"
+  ]
+ },
+ {
+  "name": "Fakir Fm",
+  "logo": "https://www.fakirfm.com/favicon.ico",
+  "group": "Pop",
+  "url": "https://live.radyositesihazir.com/1025/stream/",
+  "urls": [
+   "https://live.radyositesihazir.com/1025/stream/"
+  ]
+ },
+ {
+  "name": "Romantik Ses ISPARTA",
+  "logo": "",
+  "group": "Pop",
+  "url": "https://radyo.romantikses.com/romantiksesispart/stream",
+  "urls": [
+   "https://radyo.romantikses.com/romantiksesispart/stream"
+  ]
+ },
+ {
+  "name": "Radyo Avrasya Türk",
+  "logo": "https://ui-avatars.com/api/?name=Radyo+Avrasya+T%C3%BCrk&background=1d4f91&color=fff&size=128&format=png&rounded=true&bold=true",
+  "group": "Pop",
+  "url": "https://sslyayin.netyayin.net:10909/stream?icy=http",
+  "urls": [
+   "https://sslyayin.netyayin.net:10909/stream?icy=http"
+  ]
  }
 ]
