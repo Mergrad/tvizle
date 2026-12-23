@@ -763,6 +763,7 @@ window.addEventListener('pointermove', e => {
   }
 });
 window.addEventListener('pointerup', () => { swipeState = null; });
+window.addEventListener('pointercancel', () => { swipeState = null; });
 
 /* ---- ekranları sürükleyip değiştirme ---- */
 let dragState = null;
@@ -1106,7 +1107,7 @@ function stepSlot(slot, dir){
 function updateQualityButtons(){
   const vis = visibleSlotsFor(layout);
   slots.forEach(s => {
-    const showQ = vis.includes(s.idx) && s.hls && s.levels.length > 1;
+    const showQ = vis.includes(s.idx) && !!s.item;
     s.qualBtn.classList.toggle('hidden', !showQ);
     s.pipBtn.classList.toggle('hidden', !(vis.includes(s.idx) && s.idx === activeSlot));
     if (!showQ) s.qualMenu.classList.add('hidden');
@@ -1120,24 +1121,44 @@ function updateSlotQualityLabel(slot){
 }
 function buildSlotQualityMenu(slot){
   slot.qList.innerHTML = '';
+  if (!slot.hls || slot.levels.length < 2){
+    const note = document.createElement('p');
+    note.className = 'quality-note';
+    note.textContent = 'Bu yayında çözünürlük seçimi desteklenmiyor.';
+    slot.qList.appendChild(note);
+    return;
+  }
   const auto = document.createElement('button');
   auto.className = 'qm-item' + (!slot.hls || slot.hls.autoLevelEnabled || slot.hls.currentLevel === -1 ? ' active' : '');
   auto.innerHTML = '<span>Otomatik</span><small>Bağlantıya göre</small>';
-  auto.onclick = () => { if (slot.hls) slot.hls.currentLevel = -1; updateSlotQualityLabel(slot); buildSlotQualityMenu(slot); slot.qualMenu.classList.add('hidden'); };
+  auto.onclick = () => { if (slot.hls) slot.hls.currentLevel = -1; updateSlotQualityLabel(slot); slot.qualMenu.classList.add('hidden'); slot.qualBtn.setAttribute('aria-expanded','false'); };
   slot.qList.appendChild(auto);
   [...slot.levels].sort((a, b) => (b.h || 0) - (a.h || 0) || b.bitrate - a.bitrate).forEach(l => {
     const b = document.createElement('button');
     b.className = 'qm-item' + (slot.hls && slot.hls.currentLevel === l.i ? ' active' : '');
     b.innerHTML = '<span>' + (l.h ? l.h + 'p' : Math.round(l.bitrate / 1000) + 'k') + '</span><small>' + Math.round(l.bitrate / 1000) + ' kbps</small>';
-    b.onclick = () => { if (slot.hls) slot.hls.currentLevel = l.i; updateSlotQualityLabel(slot); buildSlotQualityMenu(slot); slot.qualMenu.classList.add('hidden'); };
+    b.onclick = () => { if (slot.hls) slot.hls.currentLevel = l.i; updateSlotQualityLabel(slot); slot.qualMenu.classList.add('hidden'); slot.qualBtn.setAttribute('aria-expanded','false'); };
     slot.qList.appendChild(b);
   });
 }
 function toggleSlotQuality(slot){
-  if (!slot.hls || !slot.levels.length){ toast('Bu yayın için kalite seçeneği yok'); return; }
   if (slot.qualMenu.classList.contains('hidden')){ buildSlotQualityMenu(slot); slot.qualMenu.classList.remove('hidden'); }
   else slot.qualMenu.classList.add('hidden');
+  slot.qualBtn.setAttribute('aria-expanded', String(!slot.qualMenu.classList.contains('hidden')));
 }
+document.addEventListener('pointerdown', e => {
+  slots.forEach(s => {
+    if (!s.qualMenu.classList.contains('hidden') && !s.qualMenu.contains(e.target) && !s.qualBtn.contains(e.target)){
+      s.qualMenu.classList.add('hidden');
+      s.qualBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') slots.forEach(s => {
+    s.qualMenu.classList.add('hidden'); s.qualBtn.setAttribute('aria-expanded', 'false');
+  });
+});
 function toggleTileFullscreen(slot){
   const theater = document.querySelector('.tile-theater');
   const closeTheater = () => {
