@@ -743,3 +743,29 @@ body.design-preview .design-guide-bar #btnGuideStage{flex:0 0 44px;width:44px;he
 .top-pin-area{margin-left:auto;max-width:min(680px,100%);flex:1 1 320px}
 .top-pin-area .pin-picker-inline{position:absolute;z-index:50;max-width:min(560px,92vw)}
 @media (max-width:800px){.top-pin-area{order:10;width:100%;max-width:none;flex-basis:100%}}
+
+/* ---- v28: senkron gizleme, kaymasiz oynat/duraklat, kalin zaman seridi, etiketler ---- */
+.tile:hover .tile-top,.tile:hover .tile-bottom,.tile:hover .tile-float{opacity:0;pointer-events:none}
+.stage.ui-on .tile-top,.stage.ui-on .tile-bottom,.stage.ui-on .tile-float,.stage.ui-on .tile-topleft{opacity:1;pointer-events:auto}
+.tile:focus-within .tile-top,.tile:focus-within .tile-bottom,.tile:focus-within .tile-float{opacity:1;pointer-events:auto}
+.tile .tile-progress{padding:2px 12px 7px;gap:10px;background:linear-gradient(transparent,rgba(0,0,0,.72));height:auto;min-height:36px;opacity:1}
+.tile .tile-progress .tp-bar{height:14px}
+.tile .tile-progress .tp-track,.tile .tile-progress .tp-fill{height:14px;border-radius:999px}
+.tile .tile-progress .tp-fill{background:linear-gradient(90deg,#ff2b36,#f5b301)}
+.tile .tile-progress .tp-end{flex:0 0 auto;min-width:76px;text-align:right;font:700 11px/1 monospace;color:#fff;text-shadow:0 1px 3px #000}
+.tile-btn.playbtn{width:44px;height:44px;flex:0 0 44px;padding:0}
+.tile-btn .play-ic{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px}
+.tile-btn .q-label{min-width:54px;text-align:center;display:inline-block}
+.pin-groups{grid-template-columns:repeat(4,1fr)}
+.card-tags{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tag-btn{min-width:28px;height:26px;padding:0 6px;border-radius:7px;border:1px solid var(--line);background:#151518;color:#9a9aa3;font-size:10px;font-weight:900;cursor:pointer;font-family:inherit}
+.tag-btn.on-g{background:#f5b301;border-color:#f5b301;color:#111}
+.tag-btn.on-e{background:#e50914;border-color:#e50914;color:#fff}
+.tag-sep{width:1px;height:18px;background:var(--line);margin:0 2px}
+.bg-radio-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:#e50914;color:#fff;flex:0 0 auto}
+.bg-radio-ic .ic{width:18px;height:18px}
+.topbar-stage-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#btnStageFull{display:inline-flex}
+.pin-tab{display:inline-flex;align-items:center;gap:6px}
+.pin-tab .ic{width:16px;height:16px}
+.sort-wrap.hidden{display:none}

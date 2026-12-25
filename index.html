@@ -20,9 +20,9 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=400">
+<link rel="stylesheet" href="style.css?v=401">
 <script src="vendor/hls.min.js" defer></script>
-<link rel="stylesheet" href="design.css?v=400">
+<link rel="stylesheet" href="design.css?v=401">
 </head>
 <body>
 
@@ -57,7 +57,7 @@
   <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4L12 2z"/><circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-</svg>
+<symbol id="i-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol></svg>
 
 <div class="app">
 
@@ -78,7 +78,14 @@
         <button class="media-tab active" data-media="tv" role="tab" aria-selected="true"><svg class="ic"><use href="#i-tv"/></svg>TV <span class="mt-count" id="tvCount"></span></button>
         <button class="media-tab" data-media="radio" role="tab" aria-selected="false"><svg class="ic"><use href="#i-radio"/></svg>Radyo <span class="mt-count" id="radioCount"></span></button>
       </div>
-      <label class="sort-wrap">
+      <div class="topbar-stage-actions"><div class="layout-seg" role="group" aria-label="Ekran yerleşimi">
+            <button data-layout="1" title="Tek ekran" aria-label="Tek ekran"><span class="mini-diagram d1"><i></i></span></button>
+            <button data-layout="2" title="Yan yana 2 ekran" aria-label="2 ekran"><span class="mini-diagram d2"><i></i><i></i></span></button>
+            <button data-layout="3" title="3 ekran (1 büyük + 2 küçük)" aria-label="3 ekran"><span class="mini-diagram d3"><i></i><i></i><i></i></span></button>
+            <button data-layout="4" title="2×2 dört ekran" aria-label="4 ekran"><span class="mini-diagram d4"><i></i><i></i><i></i><i></i></span></button>
+            <button data-layout="focus" title="1 büyük + 3 küçük" aria-label="1 büyük 3 küçük"><span class="mini-diagram df"><i></i><i></i><i></i><i></i></span></button>
+          </div><button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button><button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button><button id="btnStageFull" class="stage-guide-btn icon-big-btn" title="Çoklu ekranı tam ekran yap" aria-label="Çoklu ekranı tam ekran yap"><svg class="ic"><use href="#i-full"/></svg></button></div>
+      <label class="sort-wrap hidden">
         <select id="sortSel" aria-label="Sıralama">
           <option value="default">Varsayılan sıra</option>
           <option value="az">Ad A → Z</option>
@@ -145,20 +152,14 @@
             <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
             <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
             <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
-            <button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button>
-            <button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button>
+            
+            
           </div>
-          <div class="layout-seg" role="group" aria-label="Ekran yerleşimi">
-            <button data-layout="1" title="Tek ekran" aria-label="Tek ekran"><span class="mini-diagram d1"><i></i></span></button>
-            <button data-layout="2" title="Yan yana 2 ekran" aria-label="2 ekran"><span class="mini-diagram d2"><i></i><i></i></span></button>
-            <button data-layout="3" title="3 ekran (1 büyük + 2 küçük)" aria-label="3 ekran"><span class="mini-diagram d3"><i></i><i></i><i></i></span></button>
-            <button data-layout="4" title="2×2 dört ekran" aria-label="4 ekran"><span class="mini-diagram d4"><i></i><i></i><i></i><i></i></span></button>
-            <button data-layout="focus" title="1 büyük + 3 küçük" aria-label="1 büyük 3 küçük"><span class="mini-diagram df"><i></i><i></i><i></i><i></i></span></button>
-          </div>
-          <button id="btnStageFull" class="stage-guide-btn icon-big-btn hidden" title="Çoklu ekranı tam ekran yap" aria-label="Çoklu ekranı tam ekran yap"><svg class="ic"><use href="#i-full"/></svg></button>
+          
+          
           <span class="stats-wrap" id="statsWrapRow">
-            <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
-            <button id="btnPresets" class="stage-guide-btn icon-big-btn" title="Sahneler (hazır ekran düzenleri)" aria-label="Sahneler">🎬</button>
+            <button id="btnSortCycle" class="stage-guide-btn icon-big-btn" title="Sıralama" aria-label="Sıralama"><svg class="ic"><use href="#i-sort"/></svg></button><button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
+            
             <button id="btnGuideStage" class="stage-guide-btn icon-big-btn" title="Yayın listesi" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg></button>
             <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
@@ -181,7 +182,7 @@
         </div>
 
         <!-- ARKA PLAN RADYO ÇUBUĞU -->
-        <div class="bg-bar hidden" id="bgBar">
+        <div class="bg-bar hidden" id="bgBar"><span class="bg-radio-ic" aria-hidden="true"><svg class="ic"><use href="#i-radio"/></svg></span>
           <span class="rs-mini-logo" id="bgLogo"></span>
           <span class="gdot" id="bgDot"></span>
           <span class="bg-name" id="bgName">Radyo</span>
@@ -189,7 +190,7 @@
           <span class="spacer"></span>
           <button class="tile-btn" id="bgPrev" aria-label="Önceki radyo" title="Önceki radyo"><svg class="ic"><use href="#i-chev-l"/></svg></button><button class="tile-btn" id="bgPlay" aria-label="Oynat / Duraklat"><span id="bgPlayIcon"><svg class="ic"><use href="#i-play"/></svg></span></button><button class="tile-btn" id="bgNext" aria-label="Sonraki radyo" title="Sonraki radyo"><svg class="ic"><use href="#i-chev-r"/></svg></button>
           <button class="tile-btn" id="bgMute" aria-label="Sesi aç/kapat"><svg class="ic"><use href="#i-mute"/></svg></button>
-          <input id="bgVol" class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Radyo sesi">
+          <input id="bgVol" class="vol" type="range" min="0" max="1" step="0.05" value="0.4" aria-label="Radyo sesi">
           <button class="tile-btn" id="bgHide" aria-label="Radyo çubuğunu gizle" title="Gizle"><svg class="ic"><use href="#i-chev-d"/></svg></button>
           <button class="tile-btn" id="bgClose" aria-label="Radyoyu kapat"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
@@ -210,46 +211,34 @@
       <!-- SAĞ: TÜM KANALLAR / RADYOLAR -->
       <aside class="panel panel-grid" id="gridPanel" aria-label="Kanal ve radyo listesi">
         <div class="panel-head">
-          <button class="mini-btn icon-only" id="btnNewGroup" title="Yeni grup oluştur" aria-label="Yeni grup oluştur"><svg class="ic"><use href="#i-tag"/></svg></button>
+          <button class="mini-btn icon-only" id="btnNewGroup" title="Yeni grup oluştur" aria-label="Yeni grup oluştur"><svg class="ic"><use href="#i-tag"/></svg></button><button id="btnPresets" class="mini-btn icon-only" title="Kayıtlı sahneler" aria-label="Kayıtlı sahneler"><svg class="ic"><use href="#i-layers"/></svg></button>
           <button class="mini-btn icon-only" id="btnResetGroups" title="Grup ve kanal sıralamasını orijinale döndür" aria-label="Sıralamayı orijinale döndür"><svg class="ic"><use href="#i-retry"/></svg></button>
-          <button class="mini-btn icon-only" id="btnSortMode" title="Kanal sıralama modu (sürükle veya ↑↓ ile sırala)" aria-label="Sıralama modu">↕</button>
-          <button class="mini-btn icon-only hidden" id="btnSaveOrder" title="Sıralamayı kaydet (ana sıralama yap)" aria-label="Sıralamayı kaydet">💾</button>
+          <button class="mini-btn icon-only" id="btnSortMode" title="Kanal sıralama modu (sürükle veya ↑↓ ile sırala)" aria-label="Sıralama modu"><svg class="ic"><use href="#i-sort"/></svg></button>
+          <button class="mini-btn icon-only hidden" id="btnSaveOrder" title="Sıralamayı kaydet (ana sıralama yap)" aria-label="Sıralamayı kaydet"><svg class="ic"><use href="#i-save"/></svg></button>
           <button class="mini-btn icon-only hidden" id="btnResetOrder" title="Manuel sıralamayı sıfırla" aria-label="Sıralamayı sıfırla">↩</button>
           <button class="mini-btn icon-only hidden" id="btnCancelOrder" title="Sıralamayı iptal et" aria-label="Sıralamayı iptal et"><svg class="ic"><use href="#i-close"/></svg></button>
-          <button class="count-pill count-toggle" id="btnGrouped" aria-pressed="true" title="Gruplara ayır / düz liste">157 kanal</button>
+          <button class="count-pill count-toggle" id="btnGrouped" aria-pressed="true" title="Gruplara ayır / düz liste"><svg class="ic"><use href="#i-layers"/></svg><span>157 kanal</span></button>
           <span class="spacer"></span>
-          <button class="mini-btn danger hidden" id="btnClearRecent" title="Son izlenenleri temizle">🗑️ Geçmişi temizle</button>
-          <button class="mini-btn hidden" id="btnRestoreAll" title="Silinenlerin tümünü geri al">↩ Tümünü geri al</button>
-          <button class="mini-btn hidden" id="btnLockHidden" title="Silinen alanını kilitle / aç">🔒 Kilitle</button>
+          <button class="mini-btn danger icon-only hidden" id="btnClearRecent" title="Son izlenenleri temizle" aria-label="Son izlenenleri temizle"><svg class="ic"><use href="#i-trash"/></svg></button>
+          <button class="mini-btn icon-only hidden" id="btnRestoreAll" title="Silinenlerin tümünü geri al" aria-label="Silinenlerin tümünü geri al"><svg class="ic"><use href="#i-retry"/></svg></button>
+          <button class="mini-btn hidden" id="btnLockHidden" title="Silinen alanını kilitle / aç" aria-label="Silinen alanını kilitle / aç"><svg class="ic"><use href="#i-lock"/></svg><span>Kilitle</span></button>
           <button class="mini-btn icon-only expand-btn hidden" id="btnExpandAll" title="Tüm grupları aç/kapat" aria-label="Tüm grupları aç/kapat"></button>
         </div>
         <div class="pin-area" id="pinArea" aria-label="Ekran gruplar?">
           <div class="pin-tabs" role="tablist" aria-label="Grup t?r?">
-            <button class="pin-tab active" data-pintab="tv" role="tab" aria-selected="true">TV Gruplar?</button>
-            <button class="pin-tab" data-pintab="radio" role="tab" aria-selected="false">Radyo Gruplar?</button>
+            <button class="pin-tab active" data-pintab="tv" role="tab" aria-selected="true"><svg class="ic"><use href="#i-tv"/></svg>TV Gruplar</button>
+            <button class="pin-tab" data-pintab="radio" role="tab" aria-selected="false"><svg class="ic"><use href="#i-radio"/></svg>Radyo Gruplar</button>
           </div>
-          <div class="pin-groups" id="pinGroups"></div>
-          <div class="pin-selector">
+          <div class="pin-groups hidden" id="pinGroups"></div>
+          <div class="pin-selector hidden">
             <button class="pin-sel" data-pingroup="1" title="1. ekran grubu (canl? ekranlar)">1</button>
             <button class="pin-sel" data-pingroup="2" title="2. ekran grubu">2</button>
-            <button class="pin-sel" data-pingroup="3" title="3. ekran grubu">3</button>
+            <button class="pin-sel" data-pingroup="3" title="3. ekran grubu">3</button><button class="pin-sel" data-pingroup="4" title="4. ekran grubu">4</button>
             <button id="btnPlayPinned" class="mini-btn icon-only play-pinned" title="Se?ili ekran grubunu oynat" aria-label="Se?ili grubu oynat"><svg class="ic"><use href="#i-play"/></svg></button>
           </div>
           
         </div>
         <section class="tile-grid" id="tileGrid"></section>
-        <div id="pinPicker" class="pin-picker-inline hidden" aria-label="Kanal se?">
-            <div class="pin-picker-head">
-              <h3 id="pinPickerTitle">Kanal se?</h3>
-              <button id="closePinPicker" class="icon-btn" aria-label="Kapat">?</button>
-            </div>
-            <p class="hint" id="pinPickerHint"></p>
-            <div class="pin-picker-tools">
-              <input id="pinPickerSearch" type="search" placeholder="Kanal / radyo ara" aria-label="Ara" autocomplete="off">
-              <button id="pinPickerClear" class="mini-btn hidden" type="button">Bo?alt</button>
-            </div>
-            <div id="pinPickerList" class="pin-picker-list"></div>
-          </div>
         <div class="hidden-lock hidden" id="hiddenLocked"><div class="empty-icon">🔒</div><h3>Silinen kilitli</h3><p>Gizlenen kanal ve radyolar kilit açıkken görünür.</p><button class="btn btn-primary" id="btnUnlockHidden">🔓 Kilidi aç</button></div>
         <div class="grid-empty hidden" id="gridEmpty">
           <div class="empty-icon">📺</div>
@@ -355,10 +344,10 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=400"></script>
-<script src="radios-data.js?v=400"></script>
-<script src="app.js?v=400" defer></script>
-<script src="design.js?v=400" defer></script>
+<script src="channels-data.js?v=401"></script>
+<script src="radios-data.js?v=401"></script>
+<script src="app.js?v=401" defer></script>
+<script src="design.js?v=401" defer></script>
 <script>
 /* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
 setTimeout(function(){

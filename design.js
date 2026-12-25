@@ -23,7 +23,7 @@
   // Yerlesim simgeleri + global aksiyonlar (metinsiz) toolbar'a
   const topCtrls = document.createElement('div');
   topCtrls.className = 'studio-top-controls';
-  toolbar.append(topCtrls);
+  const _mt = q('.media-tabs'); if (_mt && _mt.parentElement) _mt.parentElement.insertBefore(topCtrls, _mt.nextSibling); else top.append(topCtrls); // yerlesim+toplu kontroller en ust satirda, TV/Radyo alanlarinin saginda
   move(q('.layout-seg'), topCtrls);
   const actions = document.createElement('div');
   actions.className = 'design-layout-actions';
@@ -68,7 +68,7 @@
     presetsBtn.classList.add('mini-btn');
     presetsBtn.title='Kay?tl? sahneler';
     presetsBtn.setAttribute('aria-label','Kay?tl? sahneler');
-    const placePresets = () => { const mg = q('.design-management'); if (mg) mg.append(presetsBtn); else guideBar.insertBefore(presetsBtn, q('#btnGuideStage')); };
+    const placePresets = () => { presetsBtn.classList.add('list-tool-action'); const actions = q('.list-tools-actions'); const ng = q('#btnNewGroup'); if (actions && ng && ng.parentElement === actions) actions.insertBefore(presetsBtn, ng); else if (actions) actions.append(presetsBtn); else { const mg = q('.design-management'); if (mg) mg.append(presetsBtn); else guideBar.insertBefore(presetsBtn, q('#btnGuideStage')); } }; // sahneler simgesi grup olustur'un hemen yaninda
     placePresets(); setTimeout(placePresets, 0);
   }
   q('#btnGuideStage').setAttribute('aria-controls', 'guidePanel');
@@ -76,6 +76,7 @@
   new MutationObserver(syncGuideExpanded).observe(q('#guidePanel'), {attributes:true,attributeFilter:['class']});
   syncGuideExpanded();
   move(q('#btnWatchLog'), head);
+  const _sc = q('#btnSortCycle'); if (_sc) head.insertBefore(_sc, q('#btnWatchLog')); // siralama simgesi gecmisin solunda
   q('#btnWatchLog').title = 'İzleme geçmişi';
 
   // siralama alani izleme gecmisi simgesinin soluna
@@ -190,6 +191,7 @@
   live.className = 'studio-live';
   live.innerHTML = '<i></i> CANLI';
   now.append(live);
+  now.style.display = 'none'; // kanal adi/grup/CANLI satiri kaldirildi; hizli erisim ayni satira gomuldu
 
   const epg = document.createElement('section');
   epg.className = 'studio-epg';
@@ -200,8 +202,7 @@
   // Program bilgisi yayin listesi paneline tasindi
   const gridPanel = q('#gridPanel');
   const tileGrid = q('#tileGrid');
-  if (gridPanel && tileGrid) gridPanel.insertBefore(epg, tileGrid);
-  else q('.design-guide-bar').after(epg);
+  heading.appendChild(epg); // program bilgisi hizli erisimin yaninda
 
   const makeProgram = (label, p, pct) => {
     const el = document.createElement('div');
@@ -290,14 +291,23 @@
   quick.className = 'studio-quick';
   const quickHead = document.createElement('div');
   quickHead.className = 'studio-quick-head';
-  quickHead.innerHTML = '<h3>Hızlı erişim</h3><span>TV kanalları</span>';
+  quickHead.innerHTML = '<h3>Hızlı erişim</h3><input id="quickSearch" type="search" placeholder="Kanal ara" aria-label="Hızlı erişimde kanal ara" autocomplete="off"><span>TV kanalları</span>';
   const rail = document.createElement('div');
   rail.className = 'studio-quick-rail';
   quick.append(quickHead, rail);
-  const _gb = q('.design-guide-bar'); if (_gb) _gb.after(quick); else q('.studio-epg').after(quick);
+  const _qs = quickHead.querySelector('#quickSearch'); if (_qs) _qs.addEventListener('input', () => updateQuick());
+  heading.appendChild(quick); heading.appendChild(epg); // hizli erisim + program bilgisi ayni satirda
   let quickKey = '';
   const updateQuick = () => {
-    const items = channels.filter(ch => !hiddenSet('tv').has(ch.url)).slice(0, 10);
+    const favU = (typeof favSet === 'function') ? favSet('tv') : new Set();
+    const byUrlQ = new Map(channels.map(c => [c.url, c]));
+    const seenQ = new Set(); const pickedQ = [];
+    const pushQ = c => { if (c && !seenQ.has(c.url) && !hiddenSet('tv').has(c.url)){ seenQ.add(c.url); pickedQ.push(c); } };
+    channels.forEach(c => { if (favU.has(c.url)) pushQ(c); });
+    (typeof recentArr === 'function' ? recentArr() : []).forEach(u => pushQ(byUrlQ.get(u)));
+    channels.forEach(c => { if (pickedQ.length < 14) pushQ(c); });
+    const qv = ((document.querySelector('#quickSearch') || {}).value || '').toLocaleLowerCase('tr-TR').trim();
+    const items = (qv ? pickedQ.filter(c => c.name.toLocaleLowerCase('tr-TR').includes(qv)) : pickedQ).slice(0, 14);
     const key = items.map(ch => ch.url).join('|');
     if (key !== quickKey) {
       quickKey = key;

@@ -1036,3 +1036,25 @@ body.has-tile-theater {overflow:hidden}
     flex-wrap:wrap;
   }
 }
+
+/* ---- v28: hizli erisim + program bilgisi ayni satirda ---- */
+.studio-heading--controls{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.studio-heading--controls .studio-quick{flex:1 1 420px;min-width:0;margin:0}
+.studio-heading--controls .studio-epg{flex:0 1 330px;min-width:0}
+.studio-quick-head input{flex:0 1 180px;min-width:110px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:6px 10px;font-size:12px;font-family:inherit;outline:none}
+
+/* ---- v28b: coklu ekranda ekran kontrolleri gorunur ve tiklanabilir; liste araclari simge ---- */
+.design-preview .stage[data-layout="1"] .tile:not(:fullscreen) .tile-top,
+.design-preview .stage[data-layout="1"] .tile:not(:fullscreen) .tile-bottom {display:flex!important}
+.design-preview .stage[data-layout="1"] .tile:not(:fullscreen) .tile-progress {display:flex!important}
+.design-preview .stage:not([data-layout="1"]) .tile:not(:fullscreen) .tile-top {opacity:0;pointer-events:none}
+.design-preview .stage.ui-on:not([data-layout="1"]) .tile:not(:fullscreen) .tile-top {opacity:1;pointer-events:auto}
+.design-preview .stage:not([data-layout="1"]) .tile:not(:fullscreen) .tile-top .tile-btn:not(.drag-handle),
+.design-preview .stage:not([data-layout="1"]) .tile:not(:fullscreen) .tile-bottom,
+.design-preview .stage:not([data-layout="1"]) .tile:not(:fullscreen) .tile-progress {display:flex!important}
+.design-preview .stage:not([data-layout="1"]) .tile:not(:fullscreen) .tile-top .tile-btn:not(.drag-handle) {display:inline-flex!important}
+.design-preview .list-tools-actions {display:flex;flex-wrap:wrap;gap:6px}
+.design-preview .list-tools-actions .list-tool-action {min-width:44px;min-height:44px;width:44px;height:44px;padding:0;justify-content:center}
+.design-preview .list-tools-actions .list-tool-action::after {display:none!important}
+.design-preview .list-tools-content .sort-wrap {display:none!important}
+.list-tool-switch > span {display:none}
