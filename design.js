@@ -30,7 +30,7 @@
   toolbar.after(layoutPanel);
   const layoutLabel = document.createElement('p');
   layoutLabel.textContent = 'Ekran yerleşimi';
-  layoutPanel.append(layoutLabel);
+  /* etiket deck tasindigi icin panelde tutulmaz */
   move(q('.layout-seg'), layoutPanel);
   const actions = document.createElement('div');
   actions.className = 'design-layout-actions';
@@ -91,7 +91,6 @@
   syncNowPlaying();
   move(q('#btnGuideStage'), guideBar);
   q('#btnGuideStage').classList.add('design-guide-button');
-  q('#btnGuideStage').append(document.createTextNode(' Yayın akışı'));
   q('#btnGuideStage').setAttribute('aria-label', 'Yayın akışı');
   q('#btnGuideStage').setAttribute('aria-controls', 'guidePanel');
   const syncGuideExpanded = () => q('#btnGuideStage').setAttribute('aria-expanded', String(!q('#guidePanel').classList.contains('hidden')));
@@ -251,10 +250,10 @@
       if (item && item.logo) {
         const img = document.createElement('img');
         img.alt = '';
-        img.onload = () => { if (avatar.contains(img)) avatar.firstChild?.remove(); };
+        img.onload = () => { if (avatar.contains(img) && img.naturalWidth >= 8) avatar.firstChild?.remove(); };
         img.onerror = () => img.remove();
         avatar.append(img);
-        img.src = item.logo;
+        img.src = (item.logo || '').replace(/^http:\/\//i, 'https://');
       }
     }
     const slot = slots[activeSlot];
@@ -328,10 +327,10 @@
         if (ch.logo) {
           const img = document.createElement('img');
           img.alt = '';
-          img.onload = () => { if (logo.contains(img)) logo.firstChild?.remove(); };
+          img.onload = () => { if (logo.contains(img) && img.naturalWidth >= 8) logo.firstChild?.remove(); };
           img.onerror = () => img.remove();
           logo.append(img);
-          img.src = ch.logo;
+          img.src = (ch.logo || '').replace(/^http:\/\//i, 'https://');
         }
         const label = document.createElement('strong');
         label.textContent = ch.name;
@@ -354,19 +353,87 @@
 (() => {
   const q = s => document.querySelector(s);
   const stage = q('#stage');
+  // Aktif ekran kontrolleri + yerleşim/global düğmeler sahne altı bilgi paneline (guideBar)
+  const guideBar = q('.design-guide-bar');
+  const guideBtn = q('#btnGuideStage');
+  if (guideBar && guideBtn){
+    const actions = q('.design-layout-actions');
+    if (actions){
+      const sf = q('#btnStageFull'); if (sf) actions.append(sf);
+      actions.classList.add('deck-actions');
+      guideBar.insertBefore(actions, guideBtn);
+    }
+    const segNow = q('.layout-seg');
+    if (segNow) guideBar.insertBefore(segNow, actions || guideBtn);
+    const mkGroup = cls => { const d = document.createElement('div'); d.className = 'deck-group ' + cls; guideBar.insertBefore(d, guideBtn); return d; };
+    const transport = mkGroup('deck-transport');
+    const soundG = mkGroup('deck-sound');
+    const extras = mkGroup('deck-extras');
+    const mkBtn = (parent, icon, label) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tile-btn deck-btn';
+      if (icon) b.innerHTML = svgIcon(icon);
+      b.title = label; b.setAttribute('aria-label', label);
+      parent.append(b); return b;
+    };
+    const prevB = mkBtn(transport, 'chev-l', 'Önceki kanal');
+    const playB = mkBtn(transport, 'play', 'Oynat / duraklat');
+    const nextB = mkBtn(transport, 'chev-r', 'Sonraki kanal');
+    const muteB = mkBtn(soundG, 'mute', 'Sesi aç/kapat');
+    const vol = document.createElement('input');
+    vol.type = 'range'; vol.min = '0'; vol.max = '1'; vol.step = '.05'; vol.className = 'deck-vol';
+    vol.setAttribute('aria-label', 'Aktif ekran sesi');
+    soundG.append(vol);
+    const speedB = mkBtn(extras, null, 'Oynatma hızı');
+    const speedLabel = document.createElement('span'); speedLabel.textContent = '1x'; speedB.append(speedLabel);
+    const favB = mkBtn(extras, null, 'Favori'); favB.textContent = '☆';
+    const qualB = mkBtn(extras, 'sliders', 'Yayın kalitesi');
+    const qualLabel = document.createElement('span'); qualLabel.textContent = 'Kalite'; qualB.appendChild(document.createTextNode(' ')); qualB.appendChild(qualLabel);
+    const pipB = mkBtn(extras, 'pip', 'Resim içinde resim');
+    const fullB = mkBtn(extras, 'full', 'Tam ekran');
+    const act = fn => () => { const s = slots[activeSlot]; if (s) fn(s); syncDeck(); };
+    prevB.onclick = act(s => stepSlot(s, -1));
+    playB.onclick = act(s => toggleSlotPlay(s));
+    nextB.onclick = act(s => stepSlot(s, 1));
+    muteB.onclick = act(s => setSlotMuted(s, !s.muted, true));
+    vol.oninput = () => { const s = slots[activeSlot]; if (!s) return; s.volume = Number(vol.value); s.video.volume = s.volume; if (s.volume > 0 && s.muted) setSlotMuted(s, false); else syncDeck(); };
+    speedB.onclick = act(s => cycleSpeed(s));
+    favB.onclick = act(s => { if (s.item) toggleFav(s.item); });
+    qualB.onclick = act(s => toggleSlotQuality(s));
+    pipB.onclick = act(s => toggleSlotPip(s));
+    fullB.onclick = act(s => toggleTileFullscreen(s));
+    function syncDeck(){
+      const s = slots[activeSlot]; if (!s) return;
+      playB.innerHTML = s.playIc ? s.playIc.innerHTML : svgIcon(s.playing ? 'pause' : 'play');
+      muteB.innerHTML = s.muteIc ? s.muteIc.innerHTML : svgIcon(s.muted ? 'mute' : 'volume');
+      muteB.classList.toggle('muted-on', s.muted);
+      if (document.activeElement !== vol) vol.value = s.muted ? 0 : s.volume;
+      speedLabel.textContent = s.speedLabel ? s.speedLabel.textContent : '1x';
+      favB.textContent = s.favBtn ? s.favBtn.textContent : '☆';
+      favB.classList.toggle('on', !!(s.favBtn && s.favBtn.classList.contains('on')));
+      qualLabel.textContent = s.qLabel ? s.qLabel.textContent : 'Otomatik';
+      const has = !!s.item;
+      [prevB, playB, nextB, muteB, vol, speedB, favB, qualB, pipB, fullB].forEach(b => { b.disabled = !has; });
+      qualB.classList.toggle('hidden', !has);
+      pipB.classList.toggle('hidden', !has);
+    }
+    window.syncDeckControls = syncDeck;
+    new MutationObserver(syncDeck).observe(q('#statSlotName'), {childList:true, subtree:true});
+    setInterval(syncDeck, 1500);
+    syncDeck();
+  }
   // Give each layout an explicit label and keep saved scenes in a secondary section.
   const layoutPanel = q('#designLayoutPanel');
   const layoutNames = {'1':'Tek', '2':'İki', '3':'Üç', '4':'Dört', focus:'Odak'};
-  layoutPanel.querySelectorAll('.layout-seg button').forEach(b => {
+  document.querySelectorAll('.layout-seg button').forEach(b => {
     const label = document.createElement('span');
     label.className = 'studio-layout-label';
     label.textContent = layoutNames[b.dataset.layout];
     b.append(label);
   });
   const actionNames = {'btnMuteAll':'Tümünü sustur','btnCloseAll':'Tümünü kapat','btnPresets':'Kayıtlı sahneler'};
-  Object.entries(actionNames).forEach(([id, text]) => {
-    const b = q('#' + id); b.classList.add('studio-layout-action');
-    const span = document.createElement('span'); span.textContent = text; b.append(span);
+  Object.entries(actionNames).forEach(([id]) => {
+    const b = q('#' + id); if (b) b.classList.add('studio-layout-action', 'deck-action');
   });
   const pins = q('#pinArea');
   const pinsTitle = pins.previousElementSibling;
@@ -611,8 +678,8 @@
       logo.className = 'fs-channel-icon'; logo.textContent = initials(c.name);
       if (c.logo) {
         const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
-        img.onload = () => { if (logo.contains(img)) logo.firstChild?.remove(); };
-        img.onerror = () => img.remove(); logo.append(img); img.src = c.logo;
+        img.onload = () => { if (logo.contains(img) && img.naturalWidth >= 8) logo.firstChild?.remove(); };
+        img.onerror = () => img.remove(); logo.append(img); img.src = (c.logo || '').replace(/^http:\/\//i, 'https://');
       }
       const name = document.createElement('span');
       name.className = 'fs-channel-name'; name.textContent = c.name;

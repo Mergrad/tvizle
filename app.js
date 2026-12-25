@@ -566,7 +566,7 @@ function tileHTML(i){
   '<div class="tile-controls">' +
     '<span class="tile-slot-tag">E' + (i + 1) + '</span>' +
     '<span class="live-badge" title="CANLI"><span class="live-dot"></span></span>' +
-    '<img class="tile-logo hidden" alt=""><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
+    '<div class="tile-logo logo-box hidden"></div><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
     '<div class="ctl-group ctl-play">' +
       '<button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button>' +
       '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
@@ -866,6 +866,7 @@ function selectSlot(i){
   placeStatsBar();
   updateQualityButtons();
   renderSlotStrip();
+  try { if (window.syncDeckControls) syncDeckControls(); } catch(e){}
 }
 function updateSlotUI(slot){
   syncMuteAllBtn();
@@ -881,6 +882,7 @@ function updateSlotUI(slot){
     slot.favBtn.textContent = on ? '★' : '☆';
     slot.favBtn.classList.toggle('on', on);
   }
+  try { if (window.syncDeckControls) syncDeckControls(); } catch(e){}
 }
 function updateTileSub(slot){
   if (!slot.item) return;
@@ -900,19 +902,18 @@ function updateTileMeta(slot){
   slot.el.style.setProperty('--gc', groupColor(effGroup(ch)));
   slot.nameEl.textContent = ch.name;
   updateTileSub(slot);
-  if (ch.logo){
-    slot.logoEl.src = ch.logo;
-    slot.logoEl.classList.remove('hidden');
-    slot.logoEl.onerror = () => slot.logoEl.classList.add('hidden');
-  } else slot.logoEl.classList.add('hidden');
+  slot.logoEl.innerHTML = '';
+  slot.logoEl.classList.remove('hidden');
+  slot.logoEl.appendChild(logoBoxFor(ch, 'tile-logo-box'));
   const teLogo = slot.emptyEl.querySelector('.te-logo');
   const teName = slot.emptyEl.querySelector('.te-name');
   teName.textContent = ch.name;
   teLogo.innerHTML = '';
   if (ch.logo){
     const img = document.createElement('img');
-    img.src = ch.logo; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.src = logoUrlOf(ch); img.alt = ''; img.referrerPolicy = 'no-referrer';
     img.onerror = () => { teLogo.textContent = initials(ch.name); };
+    img.onload = () => { if (img.naturalWidth < 8) { img.remove(); teLogo.textContent = initials(ch.name); } };
     teLogo.appendChild(img);
   } else teLogo.textContent = initials(ch.name);
   slot.emptyEl.querySelector('.te-sub').textContent = effGroup(ch) + ' • Canlı yayın';
@@ -1056,7 +1057,7 @@ function setSlotItem(slot, ch, autoplay){
   slot.seekStreak = null;
   try { slot.video.playbackRate = 1; } catch(e){}
   if (slot.speedLabel) slot.speedLabel.textContent = '1x';
-  if (layout === '1'){ slot.volume = 0.3; slot.muted = false; }
+  slot.volume = 0.3; slot.muted = false;
   lastTv = ch;
   slot.srcList = channelSources(ch);
   slot.srcIdx = 0; slot.tries = 0; slot.levels = [];
@@ -1190,12 +1191,15 @@ function toggleTileFullscreen(slot){
 function updateStageFullBtn(){ const b = $('#btnStageFull'); if (b) b.classList.toggle('hidden', layout === '1'); }
 function toggleStageFullscreen(){
   if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
-  const t = $('#stageWrap');
-  if (!t || !t.requestFullscreen){ toast('Bu tarayıcı çoklu tam ekranı desteklemiyor'); return; }
-  try { const p = t.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Çoklu tam ekran açılamadı')); }
-  catch(e){ toast('Çoklu tam ekran açılamadı'); }
+  if (stageEl.classList.contains('stage-fake-full')){ stageEl.classList.remove('stage-fake-full'); pokeUI(); return; }
+  const goFake = () => { stageEl.classList.add('stage-fake-full'); pokeUI(); };
+  if (stageEl.requestFullscreen){
+    try { const p = stageEl.requestFullscreen(); if (p && p.catch) p.catch(goFake); }
+    catch(e){ goFake(); }
+  } else goFake();
   pokeUI();
 }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') stageEl.classList.remove('stage-fake-full'); });
 $('#btnStageFull').onclick = toggleStageFullscreen;
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !document.querySelector('.tile-theater')) return;
@@ -1258,6 +1262,7 @@ function cycleSpeed(slot){
   const next = rates[(cur + 1) % rates.length];
   slot.video.playbackRate = next;
   if (slot.speedLabel) slot.speedLabel.textContent = String(next).replace('1.25', '1,25').replace('1.5', '1,5') + 'x';
+  try { if (window.syncDeckControls) syncDeckControls(); } catch(e){}
 }
 async function toggleSlotPip(slot){
   try {
@@ -1423,6 +1428,20 @@ function setBgCollapsed(c){
   const bar = $('#bgBar'); if (bar) bar.classList.toggle('hidden', c || !bg.item);
   updateBgShow();
 }
+function placeBgBar(){
+  const bar = $('#bgBar'); if (!bar) return;
+  if (media === 'radio'){ const rs = $('#radioStage'); if (rs) rs.after(bar); }
+  else { const deck = $('.design-guide-bar'); if (deck) deck.after(bar); else { const st = $('#stage'); if (st) st.after(bar); } }
+}
+function stepRadio(dir){
+  const list = media === 'radio' ? panelOrderList() : radios;
+  const base = (list.length ? list : radios).filter(c => !hiddenSet('radio').has(c.url));
+  if (!base.length) return;
+  const i = base.findIndex(c => bg.item && c.url === bg.item.url);
+  const next = i < 0 ? (dir > 0 ? base[0] : base[base.length - 1]) : base[(i + dir + base.length) % base.length];
+  if (next && (!bg.item || next.url !== bg.item.url)) startRadio(next);
+  else if (next) toggleBgPlay();
+}
 function startRadio(item){
   if (!item) return;
   if (bg.item && bg.item.url === item.url){
@@ -1433,7 +1452,7 @@ function startRadio(item){
   bg.item = item;
   bg.srcList = channelSources(item);
   bg.srcIdx = 0; bg.tries = 0;
-  setBgCollapsed(false);
+  setBgCollapsed(false); placeBgBar();
   $('#bgName').textContent = item.name;
   $('#bgDot').style.setProperty('--gc', groupColor(effGroup(item)));
   $('#bgDot').style.background = groupColor(effGroup(item));
@@ -1530,6 +1549,8 @@ $('#bgVol').oninput = e => {
 $('#bgClose').onclick = () => { stopRadio(); toast('Radyo kapatıldı'); };
 $('#bgHide').onclick = () => setBgCollapsed(true);
 $('#bgShow').onclick = () => setBgCollapsed(false);
+$('#bgPrev').onclick = () => stepRadio(-1);
+$('#bgNext').onclick = () => stepRadio(1);
 
 function updateRadioStage(){
   const item = bg.item || radios[0] || null;
@@ -1604,22 +1625,24 @@ function getFiltered(){
 const isGroupedView = () => grouped && activeCat === 'Tümü';
 
 /* ================= listeler: sol satırlar + sağ kartlar ================= */
+function logoUrlOf(ch){ const u = (ch && ch.logo) || ''; return u.replace(/^http:\/\//i, 'https://'); }
 function logoBoxFor(ch, cls){
-  const box = document.createElement('div'); box.className = cls;
+  const box = document.createElement('div'); box.className = cls + ' logo-box';
   box.style.setProperty('--gc', groupColor(effGroup(ch)));
-  if (ch.logo){
-    const fallback = document.createElement('span');
-    fallback.className = 'logo-fallback';
-    fallback.textContent = initials(ch.name);
-    box.appendChild(fallback);
+  const fallback = document.createElement('span');
+  fallback.className = 'logo-fallback';
+  fallback.textContent = initials(ch.name);
+  box.appendChild(fallback);
+  const url = logoUrlOf(ch);
+  if (url){
     const img = document.createElement('img');
+    img.className = 'lb-img';
     img.hidden = true;
-    img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = ch.logo;
-    img.onload = () => { fallback.remove(); img.hidden = false; };
+    img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+    img.onload = () => { if (img.naturalWidth >= 8 && img.naturalHeight >= 8) img.hidden = false; else img.remove(); };
     img.onerror = () => { img.remove(); };
     box.appendChild(img);
-  } else {
-    const f = document.createElement('span'); f.className = 'logo-fallback'; f.textContent = initials(ch.name); box.appendChild(f);
+    img.src = url;
   }
   return box;
 }
@@ -1954,6 +1977,13 @@ document.addEventListener('click', e => {
 let pinGroups = { 2: [null, null, null, null], 3: [null, null, null, null] };
 try { const pg = JSON.parse(store.get('tv_pin_groups', '{}')); if (pg && typeof pg === 'object'){ [2, 3].forEach(n => { if (Array.isArray(pg[n])) pinGroups[n] = [0, 1, 2, 3].map(i => pg[n][i] || null); }); } } catch(e){}
 const persistPinGroups = () => store.set('tv_pin_groups', JSON.stringify(pinGroups));
+let radioPinGroups = { 1: [null, null, null, null], 2: [null, null, null, null], 3: [null, null, null, null] };
+try { const rg = JSON.parse(store.get('tv_radio_pin_groups', '{}')); if (rg && typeof rg === 'object'){ [1, 2, 3].forEach(n => { if (Array.isArray(rg[n])) radioPinGroups[n] = [0, 1, 2, 3].map(i => rg[n][i] || null); }); } } catch(e){}
+const persistRadioPinGroups = () => store.set('tv_radio_pin_groups', JSON.stringify(radioPinGroups));
+function radioPinFor(g, i){
+  const u = (radioPinGroups[g] || [])[i];
+  return u ? (radios.find(c => c.url === u) || { name: 'Bilinmiyor', url: u, media: 'radio', group: 'Genel', logo: '' }) : null;
+}
 let activePinGroup = parseInt(store.get('tv_pin_active', '1'), 10) || 1;
 if (![1, 2, 3].includes(activePinGroup)) activePinGroup = 1;
 function pinChannelFor(g, i){
@@ -1977,9 +2007,34 @@ function activatePinGroup(n){
   selectSlot(0);
   toast('🎬 Grup ' + n + ' oynatılıyor (' + chans.length + ' ekran)');
 }
+function renderRadioGroups(){
+  const wrap = $('#pinGroups');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  $$('.pin-sel').forEach(b => b.classList.toggle('active', Number(b.dataset.pingroup) === activePinGroup));
+  [1, 2, 3].forEach(g => {
+    const grp = document.createElement('div');
+    grp.className = 'pin-group' + (g === activePinGroup ? ' active' : '');
+    for (let i = 0; i < 4; i++){
+      const ch = radioPinFor(g, i);
+      const b = document.createElement('button');
+      b.className = 'mini-slot pin-mini radio-mini';
+      b.style.setProperty('--gc', ch ? groupColor(effGroup(ch)) : '#333333');
+      b.dataset.pingroup = g;
+      b.dataset.pinindex = i;
+      b.title = ch ? ('G' + g + ' E' + (i + 1) + ': ' + ch.name) : ('G' + g + ' E' + (i + 1) + ' boş — radyo seçmek için dokunun');
+      const logoHtml = '<span class="pin-logo-wrap"><span class="ms-logo-fallback">' + esc(ch ? initials(ch.name) : 'R') + '</span>' + (ch && ch.logo ? '<img alt="" src="' + esc(logoUrlOf(ch)) + '" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+      b.innerHTML = '<span class="ms-badge">' + (i + 1) + '</span>' + logoHtml + '<span class="ms-name">' + esc(ch ? ch.name : 'Boş') + '</span>';
+      b.onclick = () => openPinPicker(g, i, 'radio');
+      grp.appendChild(b);
+    }
+    wrap.appendChild(grp);
+  });
+}
 function renderPinGroups(){
   const wrap = $('#pinGroups');
   if (!wrap) return;
+  if (media === 'radio'){ renderRadioGroups(); return; }
   wrap.innerHTML = '';
   $$('.pin-sel').forEach(b => b.classList.toggle('active', Number(b.dataset.pingroup) === activePinGroup));
   [1, 2, 3].forEach(g => {
@@ -1994,7 +2049,7 @@ function renderPinGroups(){
       b.dataset.pingroup = g;
       b.dataset.pinindex = i;
       b.title = ch ? ('G' + g + ' E' + (i + 1) + ': ' + ch.name) : ('G' + g + ' E' + (i + 1) + ' boş — kanal seçmek için dokunun');
-      const logoHtml = (ch && ch.logo) ? '<img alt="" src="' + esc(ch.logo) + '" referrerpolicy="no-referrer">' : '<span class="ms-logo-fallback">TV</span>';
+      const logoHtml = '<span class="pin-logo-wrap"><span class="ms-logo-fallback">' + esc(ch ? initials(ch.name) : 'TV') + '</span>' + (ch && ch.logo ? '<img alt="" src="' + esc(logoUrlOf(ch)) + '" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
       b.innerHTML = '<span class="ms-badge">' + (i + 1) + '</span>' + logoHtml + '<span class="ms-name">' + esc(ch ? ch.name : 'Boş') + '</span>';
       if (g === 1){
         const lk = document.createElement('button');
@@ -2020,6 +2075,13 @@ function placeStatsBar(){
 }
 $$('.pin-sel').forEach(b => b.onclick = () => activatePinGroup(Number(b.dataset.pingroup)));
 $('#btnPlayPinned').onclick = () => {
+  if (media === 'radio'){
+    const u = (radioPinGroups[activePinGroup] || []).find(Boolean);
+    const r = u && radios.find(c => c.url === u);
+    if (r){ startRadio(r); toast('▶ G' + activePinGroup + ' radyo grubu: ' + r.name); }
+    else toast('Bu grup boş — radyo seçmek için bir kutuya dokunun');
+    return;
+  }
   if (activePinGroup > 1){ activatePinGroup(activePinGroup); return; }
   const vis = visibleSlotsFor(layout);
   let n = 0;
@@ -2052,45 +2114,70 @@ function pinChannelTo(ch, g, i){
 }
 function persistPinLocksSafe(){ if (typeof persistSlotLocks === 'function') persistSlotLocks(); }
 let pinPickTarget = null;
-function openPinPicker(g, i){
-  pinPickTarget = { g, i };
-  const cur = pinChannelFor(g, i);
-  $('#pinPickerTitle').textContent = '📌 G' + g + ' · E' + (i + 1) + ' — kanal seç';
-  $('#pinPickerHint').textContent = cur ? ('Şu an: ' + cur.name + ' — değiştirmek için bir kanal seçin.') : 'Bu ekran boş — eklenecek kanalı seçin.';
-  const clr = $('#pinPickerClear');
-  clr.classList.toggle('hidden', !cur);
-  clr.onclick = () => {
-    if (g === 1){ const s = slots[i]; if (s){ s.locked = false; persistSlotLocks(); clearSlot(s); } }
-    else { pinGroups[g] = pinGroups[g] || [null, null, null, null]; pinGroups[g][i] = null; persistPinGroups(); }
-    renderPinGroups(); closePinPicker(); toast('Ekran boşaltıldı');
-  };
+function openPinPicker(g, i, kind){
+  pinPickTarget = { g, i, kind: kind || 'tv' };
+  updatePinPickerHead();
   const inp = $('#pinPickerSearch'); inp.value = '';
   renderPinPickerList('');
   $('#pinPicker').classList.remove('hidden');
   setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch(e){} }, 40);
 }
+function updatePinPickerHead(){
+  if (!pinPickTarget) return;
+  const g = pinPickTarget.g, i = pinPickTarget.i, kind = pinPickTarget.kind;
+  const cur = kind === 'radio' ? radioPinFor(g, i) : pinChannelFor(g, i);
+  $('#pinPickerTitle').textContent = '📌 G' + g + ' · E' + (i + 1) + ' — ' + (kind === 'radio' ? 'radyo seç' : 'kanal seç');
+  $('#pinPickerHint').textContent = cur
+    ? ('Şu an: ' + cur.name + ' — değiştirmek için listeden seçin. Pencere açık kalır; kapatmak için ✕ düğmesi, boş alana tıklama veya Esc.')
+    : ('Bu ekran boş — eklenecek ' + (kind === 'radio' ? 'radyoyu' : 'kanalı') + ' seçin. Pencere açık kalır; kapatmak için ✕ düğmesi, boş alana tıklama veya Esc.');
+  const clr = $('#pinPickerClear');
+  clr.classList.toggle('hidden', !cur);
+  clr.onclick = () => {
+    if (kind === 'radio'){ radioPinGroups[g] = radioPinGroups[g] || [null, null, null, null]; radioPinGroups[g][i] = null; persistRadioPinGroups(); }
+    else if (g === 1){ const s = slots[i]; if (s){ s.locked = false; persistSlotLocks(); clearSlot(s); } }
+    else { pinGroups[g] = pinGroups[g] || [null, null, null, null]; pinGroups[g][i] = null; persistPinGroups(); }
+    renderPinGroups(); updatePinPickerHead(); renderPinPickerList($('#pinPickerSearch').value);
+    toast('Ekran boşaltıldı');
+  };
+}
 function closePinPicker(){ $('#pinPicker').classList.add('hidden'); pinPickTarget = null; }
 function renderPinPickerList(q){
+  const t = pinPickTarget || { g: 1, i: 0, kind: 'tv' };
+  const kind = t.kind;
+  const cur = kind === 'radio' ? radioPinFor(t.g, t.i) : pinChannelFor(t.g, t.i);
   const listEl = $('#pinPickerList'); listEl.innerHTML = '';
   const query = (q || '').toLocaleLowerCase('tr-TR').trim();
-  let items = channels.filter(c => !hiddenSet('tv').has(c.url));
+  let items = (kind === 'radio' ? radios : channels).filter(c => !hiddenSet(kind).has(c.url));
   if (query) items = items.filter(c => (c.name + ' ' + effGroup(c)).toLocaleLowerCase('tr-TR').includes(query));
-  if (!items.length){ listEl.innerHTML = '<p class="hint" style="padding:14px 4px">Kanal bulunamadı.</p>'; return; }
+  if (!items.length){ listEl.innerHTML = '<p class="hint" style="padding:14px 4px">' + (kind === 'radio' ? 'Radyo' : 'Kanal') + ' bulunamadı.</p>'; return; }
   const byGroup = new Map();
   items.forEach(ch => { const g = effGroup(ch); if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(ch); });
-  const favs = favSet('tv');
-  orderedGroups([...byGroup.keys()], 'tv').forEach(g => {
+  const favs = favSet(kind);
+  orderedGroups([...byGroup.keys()], kind).forEach(g => {
     const head = document.createElement('div'); head.className = 'pp-group-head';
     head.innerHTML = '<span class="gdot" style="--gc:' + groupColor(g) + ';background:' + groupColor(g) + '"></span>' + esc(g) + '<span class="pp-count">' + byGroup.get(g).length + '</span>';
     listEl.appendChild(head);
     const grid = document.createElement('div'); grid.className = 'pp-grid';
     byGroup.get(g).forEach(ch => {
-      const b = document.createElement('button'); b.className = 'pp-item' + (favs.has(ch.url) ? ' fav' : ''); b.type = 'button';
+      const selected = !!cur && ch.url === cur.url;
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'pp-item' + (favs.has(ch.url) ? ' fav' : '') + (selected ? ' selected' : '');
       b.appendChild(logoBoxFor(ch, 'pp-logo'));
       const nm = document.createElement('span'); nm.className = 'pp-name'; nm.textContent = ch.name;
       b.appendChild(nm);
       if (favs.has(ch.url)){ const st = document.createElement('span'); st.className = 'pp-fav'; st.textContent = '★'; b.appendChild(st); }
-      b.onclick = () => { if (!pinPickTarget) return; const t = pinPickTarget; pinChannelTo(ch, t.g, t.i); closePinPicker(); };
+      if (selected){ const ck = document.createElement('span'); ck.className = 'pp-check'; ck.textContent = '✓'; b.appendChild(ck); }
+      b.onclick = () => {
+        if (kind === 'radio'){
+          radioPinGroups[t.g] = radioPinGroups[t.g] || [null, null, null, null];
+          radioPinGroups[t.g][t.i] = ch.url;
+          persistRadioPinGroups();
+          toast('📌 G' + t.g + ' E' + (t.i + 1) + ': ' + ch.name + ' eklendi');
+        } else {
+          pinChannelTo(ch, t.g, t.i);
+        }
+        renderPinGroups(); updatePinPickerHead(); renderPinPickerList($('#pinPickerSearch').value);
+      };
       grid.appendChild(b);
     });
     listEl.appendChild(grid);
@@ -2333,6 +2420,7 @@ function switchMedia(m){
   buildChips(); render(); syncMediaTabs(); syncNav(); placeStatsBar();
   
   const gp = $('#gridPanel'); if (gp) gp.scrollTop = 0;
+  placeBgBar();
   selectSlot(activeSlot);
 }
 $$('.media-tab').forEach(b => b.onclick = () => switchMedia(b.dataset.media));
