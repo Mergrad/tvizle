@@ -4,11 +4,11 @@
   const move = (node, parent, before = null) => { if (node && parent) parent.insertBefore(node, before); };
   const top = q('.topbar'), filter = q('.filter-row'), toolbar = q('.stage-toolbar');
   const panel = q('#gridPanel'), head = q('.panel-head'), stage = q('#stage');
-  if (!top || !filter || !toolbar || !panel || !head || !stage) return;
+  if (!top || !toolbar || !panel || !head || !stage) return;
 
   // Place the existing controls in their new locations so their handlers remain intact.
   move(q('.media-tabs'), top, q('.search'));
-  filter.classList.add('design-empty');
+  if (filter) filter.classList.add('design-empty');
   q('.chips-wrap').classList.add('design-source');
 
   const title = document.createElement('h2');
@@ -354,157 +354,6 @@
 (() => {
   const q = s => document.querySelector(s);
   const stage = q('#stage');
-  const controls = document.createElement('section');
-  controls.className = 'studio-player';
-  controls.setAttribute('aria-label', 'Oynatma kontrolleri');
-  controls.innerHTML = '<div class="studio-timeline"><input type="range" min="0" max="1000" value="1000" aria-label="Yayında ileri geri sar"></div><div class="studio-player-row"><div class="studio-transport"></div><div class="studio-sound"></div><div class="studio-player-end"></div></div>';
-  stage.after(controls);
-  const transport = controls.querySelector('.studio-transport');
-  const sound = controls.querySelector('.studio-sound');
-  const end = controls.querySelector('.studio-player-end');
-  const iconButton = (parent, icon, label, action, cls = '') => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'studio-control ' + cls;
-    b.innerHTML = svgIcon(icon);
-    b.title = label;
-    b.setAttribute('aria-label', label);
-    b.onclick = () => { const slot = slots[activeSlot]; if (slot) action(slot); sync(); };
-    parent.append(b);
-    return b;
-  };
-  const prev = iconButton(transport, 'chev-l', 'Önceki kanal', s => stepSlot(s, -1));
-  const play = iconButton(transport, 'play', 'Oynat / duraklat', toggleSlotPlay, 'studio-play');
-  const next = iconButton(transport, 'chev-r', 'Sonraki kanal', s => stepSlot(s, 1));
-  const mute = iconButton(sound, 'mute', 'Sesi aç / kapat', s => {
-    if (s.muted || s.volume === 0) {
-      if (s.volume === 0) s.volume = 1;
-      setSlotMuted(s, false);
-    } else setSlotMuted(s, true);
-  });
-  const volume = document.createElement('input');
-  volume.type = 'range'; volume.min = '0'; volume.max = '1'; volume.step = '.05';
-  volume.setAttribute('aria-label', 'Ses düzeyi');
-  volume.oninput = () => {
-    const s = slots[activeSlot]; if (!s) return;
-    s.volume = Number(volume.value); s.video.volume = s.volume;
-    setSlotMuted(s, s.volume === 0); store.set('tv_vol', String(s.volume));
-    sync();
-  };
-  sound.append(volume);
-  const live = document.createElement('button');
-  live.type = 'button'; live.className = 'studio-live-control';
-  end.append(live);
-  const qualityMenu = document.createElement('details');
-  qualityMenu.className = 'studio-player-more studio-quality-menu';
-  qualityMenu.innerHTML = '<summary class="studio-quality" aria-label="Yayın kalitesi">Kalite</summary><div class="studio-player-pop"></div>';
-  const quality = qualityMenu.querySelector('summary');
-  const qualityPop = qualityMenu.querySelector('.studio-player-pop');
-  end.append(qualityMenu);
-  const more = document.createElement('details');
-  more.className = 'studio-player-more';
-  more.innerHTML = '<summary aria-label="Oynatıcı seçenekleri" title="Oynatıcı seçenekleri">···</summary><div class="studio-player-pop"></div>';
-  const pop = more.querySelector('div');
-  const menuAction = (label, action) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = label;
-    b.onclick = () => { const s = slots[activeSlot]; if (s) action(s); more.open = false; sync(); };
-    pop.append(b); return b;
-  };
-  const favorite = menuAction('Favoriye ekle', s => { if (s.item) toggleFav(s.item); });
-  menuAction('Resim içinde resim', toggleSlotPip);
-  menuAction('Oynatma hızını değiştir', cycleSpeed);
-  end.append(more);
-  const full = iconButton(end, 'full', 'Tam ekran', toggleTileFullscreen);
-  const timeline = controls.querySelector('.studio-timeline input');
-  let seeking = false, rangeStart = 0, rangeEnd = 0;
-  timeline.addEventListener('pointerdown', () => { seeking = true; });
-  window.addEventListener('pointerup', () => { seeking = false; });
-  timeline.oninput = () => {
-    const v = slots[activeSlot]?.video;
-    if (v && rangeEnd > rangeStart) {
-      try { v.currentTime = rangeStart + Number(timeline.value) / 1000 * (rangeEnd - rangeStart); } catch(e){}
-    }
-  };
-  live.onclick = () => {
-    const v = slots[activeSlot]?.video;
-    if (v && v.seekable.length) {
-      try { v.currentTime = Math.max(v.seekable.start(v.seekable.length - 1), v.seekable.end(v.seekable.length - 1) - 1); } catch(e){}
-    }
-    sync();
-  };
-  let qualityKey = '', playKey = '', muteKey = '';
-  function sync(){
-    const s = slots[activeSlot]; if (!s) return;
-    const playing = !!s.playing;
-    if (playKey !== String(playing)) {
-      playKey = String(playing); play.innerHTML = svgIcon(playing ? 'pause' : 'play');
-      play.setAttribute('aria-label', playing ? 'Duraklat' : 'Oynat');
-    }
-    const muted = s.muted || s.volume === 0;
-    if (muteKey !== String(muted)) { muteKey = String(muted); mute.innerHTML = svgIcon(muted ? 'mute' : 'volume'); }
-    [prev, play, next, mute, full, volume].forEach(b => { b.disabled = !s.item; });
-    if (document.activeElement !== volume) volume.value = muted ? 0 : s.volume;
-    sound.style.setProperty('--volume', (muted ? 0 : s.volume * 100) + '%');
-    favorite.textContent = s.item && favSet('tv').has(s.item.url) ? 'Favorilerden çıkar' : 'Favoriye ekle';
-    const levels = s.hls ? s.levels : [];
-    const key = JSON.stringify([levels.map(l => [l.i,l.h,l.bitrate]), !!s.hls]);
-    if (key !== qualityKey) {
-      qualityKey = key;
-      qualityPop.replaceChildren();
-      if (levels.length > 1) {
-        const addLevel = (label, level) => {
-          const b = document.createElement('button');
-          b.type = 'button'; b.textContent = label; b.dataset.level = String(level);
-          b.onclick = () => {
-            const current = slots[activeSlot];
-            if (current?.hls) { current.hls.currentLevel = level; updateSlotQualityLabel(current); }
-            qualityMenu.open = false; sync();
-          };
-          qualityPop.append(b);
-        };
-        addLevel('Otomatik', -1);
-        [...levels].sort((a,b) => (b.h || 0) - (a.h || 0)).forEach(l =>
-          addLevel(l.h ? l.h + 'p' : Math.round(l.bitrate / 1000) + ' kbps', l.i));
-      } else {
-        const note = document.createElement('p');
-        note.textContent = 'Bu yayında çözünürlük seçimi desteklenmiyor.';
-        qualityPop.append(note);
-      }
-    }
-    const currentLevel = s.hls && !s.hls.autoLevelEnabled ? s.hls.currentLevel : -1;
-    qualityPop.querySelectorAll('[data-level]').forEach(b => {
-      const selected = Number(b.dataset.level) === currentLevel;
-      b.classList.toggle('active', selected); b.setAttribute('aria-pressed', String(selected));
-    });
-    const level = levels.find(l => l.i === currentLevel);
-    quality.textContent = 'Kalite · ' + (level?.h ? level.h + 'p' : 'Oto');
-    if (!s.item) qualityMenu.open = false;
-    const v = s.video;
-    const n = v.seekable.length;
-    rangeStart = n ? v.seekable.start(n - 1) : 0;
-    rangeEnd = n ? v.seekable.end(n - 1) : 0;
-    const canSeek = !!s.item && rangeEnd > rangeStart && Number.isFinite(rangeEnd);
-    timeline.disabled = !canSeek;
-    const pct = canSeek ? Math.max(0, Math.min(100, (v.currentTime - rangeStart) / (rangeEnd - rangeStart) * 100)) : 100;
-    if (!seeking) timeline.value = String(Math.round(pct * 10));
-    controls.querySelector('.studio-timeline').style.setProperty('--progress', pct + '%');
-    live.textContent = !s.item ? 'Hazır' : playing ? '● Canlı' : s.started ? 'Duraklatıldı' : 'Hazır';
-    live.disabled = !canSeek || rangeEnd - v.currentTime < 3;
-    live.title = live.disabled ? 'Yayın durumu' : 'Canlı yayına dön';
-    live.classList.toggle('at-live', playing && live.disabled);
-  }
-  document.addEventListener('pointerdown', e => {
-    if (more.open && !more.contains(e.target)) more.open = false;
-    if (qualityMenu.open && !qualityMenu.contains(e.target)) qualityMenu.open = false;
-  }, true);
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { more.open = false; qualityMenu.open = false; }
-  });
-  new MutationObserver(sync).observe(q('#statSlotName'), {childList:true, subtree:true});
-  setInterval(sync, 750);
-  sync();
-
   // Give each layout an explicit label and keep saved scenes in a secondary section.
   const layoutPanel = q('#designLayoutPanel');
   const layoutNames = {'1':'Tek', '2':'İki', '3':'Üç', '4':'Dört', focus:'Odak'};
@@ -886,7 +735,7 @@
   tiles.forEach(tile => {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'tile-expand';
-    tile.append(button);
+    (tile.querySelector('.ctl-view') || tile).append(button);
     button.onclick = e => {
       e.stopPropagation();
       if (expanded === tile) { restore(); return; }

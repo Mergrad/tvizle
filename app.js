@@ -562,24 +562,29 @@ function tileHTML(i){
   '<div class="tile-empty"><div class="te-logo">TV</div><div class="te-name">Kanal seçilmedi</div><div class="te-sub">Listeden veya ızgaradan kanal seçin</div><button class="te-play" data-act="play" aria-label="Oynat">' + svgIcon('play') + '</button></div>' +
   '<div class="tile-buffer hidden"><span class="spinner"></span></div>' +
   '<div class="tile-error hidden"><div class="te-t">📡</div><p class="te-msg">Yayın açılamadı.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
-  '<div class="tile-topleft"><span class="tile-slot-tag">E' + (i + 1) + '</span><span class="live-badge" title="CANLI"><span class="live-dot"></span></span></div>' +
   '<div class="tile-seekhint"></div>' +
-  '<div class="tile-statsbox"></div>' +
-  '<div class="tile-top"><img class="tile-logo hidden" alt=""><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
-  '<button class="tile-btn drag-handle" data-act="drag" title="Sürükleyerek ekranları değiştir" aria-label="Ekranı sürükle">' + svgIcon('move') + '</button>' +
-  '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
-  '<button class="tile-btn fav" data-act="fav" title="Favori" aria-label="Favori">☆</button>' +
-  '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button>' +
-  '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button>' +
-  '<button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button>' +
-  '<button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button></div>' +
-  '<div class="tile-bottom">' +
-    '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
-    '<input class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ekran sesi">' +
-    '<span class="spacer"></span>' +
-    '<button class="tile-btn qual hidden" data-act="quality" aria-label="Kalite">' + svgIcon('sliders') + ' <span class="q-label">Otomatik</span></button>' +
-    '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
-    '<button class="tile-btn" data-act="full" aria-label="Tam ekran">' + svgIcon('full') + '</button>' +
+  '<div class="tile-controls">' +
+    '<span class="tile-slot-tag">E' + (i + 1) + '</span>' +
+    '<span class="live-badge" title="CANLI"><span class="live-dot"></span></span>' +
+    '<img class="tile-logo hidden" alt=""><div class="tile-titlewrap"><div class="tile-name">—</div><div class="tile-sub"></div></div>' +
+    '<div class="ctl-group ctl-play">' +
+      '<button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button>' +
+      '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
+      '<button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button>' +
+    '</div>' +
+    '<div class="ctl-group ctl-audio">' +
+      '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
+      '<input class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ekran sesi">' +
+      '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button>' +
+    '</div>' +
+    '<div class="ctl-group ctl-view">' +
+      '<button class="tile-btn fav" data-act="fav" title="Favori" aria-label="Favori">☆</button>' +
+      '<button class="tile-btn drag-handle" data-act="drag" title="Sürükleyerek ekranları değiştir" aria-label="Ekranı sürükle">' + svgIcon('move') + '</button>' +
+      '<button class="tile-btn qual hidden" data-act="quality" aria-label="Kalite">' + svgIcon('sliders') + ' <span class="q-label">Otomatik</span></button>' +
+      '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
+      '<button class="tile-btn" data-act="full" aria-label="Tam ekran">' + svgIcon('full') + '</button>' +
+      '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button>' +
+    '</div>' +
   '</div>' +
   '<div class="tile-progress" title="İleri/geri sar"><div class="tp-time">00:00</div><div class="tp-track"></div><div class="tp-fill"></div></div>' +
   '<div class="quality-menu hidden"><div class="qm-head">Yayın Kalitesi</div><div class="qm-list"></div></div>';
@@ -1051,6 +1056,7 @@ function setSlotItem(slot, ch, autoplay){
   slot.seekStreak = null;
   try { slot.video.playbackRate = 1; } catch(e){}
   if (slot.speedLabel) slot.speedLabel.textContent = '1x';
+  if (layout === '1'){ slot.volume = 0.3; slot.muted = false; }
   lastTv = ch;
   slot.srcList = channelSources(ch);
   slot.srcIdx = 0; slot.tries = 0; slot.levels = [];
@@ -1181,6 +1187,16 @@ function toggleTileFullscreen(slot){
     } catch(e){ openTheater(); }
   } else openTheater();
 }
+function updateStageFullBtn(){ const b = $('#btnStageFull'); if (b) b.classList.toggle('hidden', layout === '1'); }
+function toggleStageFullscreen(){
+  if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const t = $('#stageWrap');
+  if (!t || !t.requestFullscreen){ toast('Bu tarayıcı çoklu tam ekranı desteklemiyor'); return; }
+  try { const p = t.requestFullscreen(); if (p && p.catch) p.catch(() => toast('Çoklu tam ekran açılamadı')); }
+  catch(e){ toast('Çoklu tam ekran açılamadı'); }
+  pokeUI();
+}
+$('#btnStageFull').onclick = toggleStageFullscreen;
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !document.querySelector('.tile-theater')) return;
   document.querySelector('.tile-theater').classList.remove('tile-theater');
@@ -1311,6 +1327,8 @@ function setLayout(l){
   renderSlotStrip();
   updateQualityButtons();
   updateWakeLock();
+  if (l === '1' && slots[0] && slots[0].item){ slots[0].volume = 0.3; slots[0].muted = false; if (slots[0].video){ slots[0].video.volume = 0.3; } updateSlotUI(slots[0]); }
+  updateStageFullBtn();
   requestAnimationFrame(fitStage);
 }
 $$('.layout-seg button').forEach(b => b.onclick = () => {
@@ -1395,6 +1413,16 @@ function retryBgSource(){
   bgAttach(bg.srcList[bg.srcIdx]);
   return true;
 }
+let bgCollapsed = false;
+function updateBgShow(){
+  const s = $('#bgShow'); if (!s) return;
+  s.classList.toggle('hidden', !(bgCollapsed && bg.item));
+}
+function setBgCollapsed(c){
+  bgCollapsed = c;
+  const bar = $('#bgBar'); if (bar) bar.classList.toggle('hidden', c || !bg.item);
+  updateBgShow();
+}
 function startRadio(item){
   if (!item) return;
   if (bg.item && bg.item.url === item.url){
@@ -1405,7 +1433,7 @@ function startRadio(item){
   bg.item = item;
   bg.srcList = channelSources(item);
   bg.srcIdx = 0; bg.tries = 0;
-  $('#bgBar').classList.remove('hidden');
+  setBgCollapsed(false);
   $('#bgName').textContent = item.name;
   $('#bgDot').style.setProperty('--gc', groupColor(effGroup(item)));
   $('#bgDot').style.background = groupColor(effGroup(item));
@@ -1460,7 +1488,7 @@ function stopRadio(){
   bgDestroyStream();
   bg.item = null;
   bg.srcList = []; bg.srcIdx = 0; bg.tries = 0;
-  $('#bgBar').classList.add('hidden');
+  setBgCollapsed(true);
   const st = $('#bgStatus'); if (st) st.textContent = '';
   updateRadioStage();
   refreshInuse(); updateBgUI(); updateWakeLock();
@@ -1468,6 +1496,8 @@ function stopRadio(){
 function updateBgUI(){
   $('#bgPlayIcon').innerHTML = svgIcon(bg.playing ? 'pause' : 'play');
   $('#bgBar').classList.toggle('playing', bg.playing);
+  const bs = $('#bgShowName'); if (bs && bg.item) bs.textContent = bg.item.name;
+  updateBgShow();
   setBgMuted(bg.muted);
   updateRadioStage();
   if (bg.item && bg.playing) $('#bgStatus').textContent = effGroup(bg.item);
@@ -1498,6 +1528,8 @@ $('#bgVol').oninput = e => {
   store.set('tv_bg_vol', String(bg.volume));
 };
 $('#bgClose').onclick = () => { stopRadio(); toast('Radyo kapatıldı'); };
+$('#bgHide').onclick = () => setBgCollapsed(true);
+$('#bgShow').onclick = () => setBgCollapsed(false);
 
 function updateRadioStage(){
   const item = bg.item || radios[0] || null;
@@ -1633,26 +1665,16 @@ function makeCard(ch){
   card.dataset.key = ch.url;
   card.dataset.media = ch.media;
   card.dataset.group = effGroup(ch);
-  card.draggable = true;
+  card.draggable = !!orderEdit;
   card.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch') return;
+    if (e.pointerType !== 'touch' || !orderEdit) return;
     if (e.target.closest('button')) return;
     const startX = e.clientX, startY = e.clientY;
     let dragging = false, ghost = null;
-    let lpTimer = setTimeout(() => {
-      if (dragging) return;
-      pinPick = ch;
-      suppressCardClickUntil = Date.now() + 800;
-      document.body.classList.add('pin-pick-mode');
-      card.classList.add('pin-pick');
-      toast('📌 ' + ch.name + ' seçildi — şimdi bir ekran kutusuna (E1-E4) dokunun');
-      setTimeout(() => { if (pinPick === ch) clearPinPick(); }, 6000);
-    }, 450);
     const moveH = ev => {
       if (!dragging){
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 12) return;
         dragging = true;
-        clearTimeout(lpTimer);
         ghost = document.createElement('div');
         ghost.className = 'drag-ghost2';
         ghost.innerHTML = (ch.logo ? '<img alt="" src="' + esc(ch.logo) + '">' : '') + '<span>' + esc(ch.name) + '</span>';
@@ -1662,32 +1684,22 @@ function makeCard(ch){
       ev.preventDefault();
       ghost.style.left = ev.clientX + 'px';
       ghost.style.top = ev.clientY + 'px';
-      document.querySelectorAll('.pin-mini.drag-over').forEach(x => x.classList.remove('drag-over'));
       const el = document.elementFromPoint(ev.clientX, ev.clientY);
-      const mini = el && el.closest ? el.closest('.pin-mini') : null;
-      if (mini) mini.classList.add('drag-over');
-      if (orderEdit){
-        const tc = el && el.closest ? el.closest('.ch-card') : null;
-        if (tc && tc !== card && tc.dataset.group === card.dataset.group){
-          const rect = tc.getBoundingClientRect();
-          const midX = rect.left + rect.width / 2, midY = rect.top + rect.height / 2;
-          const after = Math.abs(ev.clientX - midX) > Math.abs(ev.clientY - midY) ? (ev.clientX > midX) : (ev.clientY > midY);
-          if (after) tc.after(card); else tc.before(card);
-        }
+      const tc = el && el.closest ? el.closest('.ch-card') : null;
+      if (tc && tc !== card && tc.dataset.group === card.dataset.group){
+        const rect = tc.getBoundingClientRect();
+        const midX = rect.left + rect.width / 2, midY = rect.top + rect.height / 2;
+        const after = Math.abs(ev.clientX - midX) > Math.abs(ev.clientY - midY) ? (ev.clientX > midX) : (ev.clientY > midY);
+        if (after) tc.after(card); else tc.before(card);
       }
     };
-    const upH = ev => {
-      clearTimeout(lpTimer);
+    const upH = () => {
       window.removeEventListener('pointermove', moveH);
       window.removeEventListener('pointerup', upH);
-      document.querySelectorAll('.pin-mini.drag-over').forEach(x => x.classList.remove('drag-over'));
       if (!dragging) return;
       suppressCardClickUntil = Date.now() + 500;
-      const el = document.elementFromPoint(ev.clientX, ev.clientY);
-      const mini = el && el.closest ? el.closest('.pin-mini') : null;
       if (ghost) ghost.remove();
       card.classList.remove('drag-src');
-      if (mini) pinChannelTo(ch, Number(mini.dataset.pingroup), Number(mini.dataset.pinindex));
     };
     window.addEventListener('pointermove', moveH, { passive: false });
     window.addEventListener('pointerup', upH);
@@ -1696,7 +1708,7 @@ function makeCard(ch){
     card.classList.add('drag-src');
     try {
       e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', orderEdit ? ('sort:' + ch.url) : ('ch:' + ch.url));
+      e.dataTransfer.setData('text/plain', 'sort:' + ch.url);
     } catch(err){}
   });
   card.addEventListener('dragend', () => card.classList.remove('drag-src'));
@@ -1811,7 +1823,7 @@ function makeCard(ch){
     dialog.showModal();
   };
   card.append(live, favButton(ch, 'card-fav'), more);
-  card.onclick = () => { if (orderEdit || Date.now() < suppressCardClickUntil || pinPick) return; loadItem(ch); };
+  card.onclick = () => { if (orderEdit || Date.now() < suppressCardClickUntil) return; loadItem(ch); };
   card.onkeydown = e => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); loadItem(ch); } };
   return card;
 }
@@ -1981,8 +1993,7 @@ function renderPinGroups(){
       b.style.setProperty('--gc', ch ? groupColor(effGroup(ch)) : '#333333');
       b.dataset.pingroup = g;
       b.dataset.pinindex = i;
-      if (g === 1) b.draggable = true;
-      b.title = ch ? ('G' + g + ' E' + (i + 1) + ': ' + ch.name) : ('G' + g + ' E' + (i + 1) + ' boş — kanal sürükleyip bırakın');
+      b.title = ch ? ('G' + g + ' E' + (i + 1) + ': ' + ch.name) : ('G' + g + ' E' + (i + 1) + ' boş — kanal seçmek için dokunun');
       const logoHtml = (ch && ch.logo) ? '<img alt="" src="' + esc(ch.logo) + '" referrerpolicy="no-referrer">' : '<span class="ms-logo-fallback">TV</span>';
       b.innerHTML = '<span class="ms-badge">' + (i + 1) + '</span>' + logoHtml + '<span class="ms-name">' + esc(ch ? ch.name : 'Boş') + '</span>';
       if (g === 1){
@@ -1992,28 +2003,8 @@ function renderPinGroups(){
         lk.title = locked ? 'Kilidi aç' : 'Bu ekranı kilitle';
         lk.onclick = e => { e.stopPropagation(); const s = slots[i]; s.locked = !s.locked; persistSlotLocks(); renderPinGroups(); toast(s.locked ? ('🔒 E' + (i + 1) + ' kilitlendi') : ('🔓 E' + (i + 1) + ' kilidi açıldı')); };
         b.appendChild(lk);
-        b.ondragstart = e => { try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); } catch(err){} };
       }
-      b.onclick = () => {
-        if (pinPick){ const ch = pinPick; clearPinPick(); pinChannelTo(ch, g, i); return; }
-        if (g === 1) selectSlot(i); else activatePinGroup(g);
-      };
-      b.ondragover = e => { e.preventDefault(); b.classList.add('drag-over'); };
-      b.ondragleave = () => b.classList.remove('drag-over');
-      b.ondrop = e => {
-        e.preventDefault();
-        b.classList.remove('drag-over');
-        let data = '';
-        try { data = e.dataTransfer.getData('text/plain') || ''; } catch(err){}
-        if (data.startsWith('ch:')){
-          const url = data.slice(3);
-          const ch2 = getAll().find(c => c.url === url);
-          if (ch2) pinChannelTo(ch2, g, i);
-          return;
-        }
-        const from = Number(data);
-        if (g === 1 && Number.isFinite(from) && from >= 0 && from !== i) swapSlotItems(from, i);
-      };
+      b.onclick = () => openPinPicker(g, i);
       grp.appendChild(b);
     }
     wrap.appendChild(grp);
@@ -2038,9 +2029,8 @@ $('#btnPlayPinned').onclick = () => {
     if (!s.started) slotAttach(s, s.srcList[s.srcIdx] || s.item.url);
     else if (s.video.paused) { const p = s.video.play(); if (p && p.catch) p.catch(() => {}); }
   });
-  toast(n ? ('▶ ' + n + ' sabit ekran oynatılıyor') : 'Sabitlenmiş ekran yok — kanalı şeride sürükleyin');
+  toast(n ? ('▶ ' + n + ' sabit ekran oynatılıyor') : 'Sabitlenmiş ekran yok — kanal seçmek için bir ekran kutusuna dokunun');
 };
-let pinPick = null;
 let suppressCardClickUntil = 0;
 function pinChannelTo(ch, g, i){
   if (!ch) return;
@@ -2061,11 +2051,55 @@ function pinChannelTo(ch, g, i){
   }
 }
 function persistPinLocksSafe(){ if (typeof persistSlotLocks === 'function') persistSlotLocks(); }
-function clearPinPick(){
-  pinPick = null;
-  document.body.classList.remove('pin-pick-mode');
-  $$('.ch-card.pin-pick').forEach(c => c.classList.remove('pin-pick'));
+let pinPickTarget = null;
+function openPinPicker(g, i){
+  pinPickTarget = { g, i };
+  const cur = pinChannelFor(g, i);
+  $('#pinPickerTitle').textContent = '📌 G' + g + ' · E' + (i + 1) + ' — kanal seç';
+  $('#pinPickerHint').textContent = cur ? ('Şu an: ' + cur.name + ' — değiştirmek için bir kanal seçin.') : 'Bu ekran boş — eklenecek kanalı seçin.';
+  const clr = $('#pinPickerClear');
+  clr.classList.toggle('hidden', !cur);
+  clr.onclick = () => {
+    if (g === 1){ const s = slots[i]; if (s){ s.locked = false; persistSlotLocks(); clearSlot(s); } }
+    else { pinGroups[g] = pinGroups[g] || [null, null, null, null]; pinGroups[g][i] = null; persistPinGroups(); }
+    renderPinGroups(); closePinPicker(); toast('Ekran boşaltıldı');
+  };
+  const inp = $('#pinPickerSearch'); inp.value = '';
+  renderPinPickerList('');
+  $('#pinPicker').classList.remove('hidden');
+  setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch(e){} }, 40);
 }
+function closePinPicker(){ $('#pinPicker').classList.add('hidden'); pinPickTarget = null; }
+function renderPinPickerList(q){
+  const listEl = $('#pinPickerList'); listEl.innerHTML = '';
+  const query = (q || '').toLocaleLowerCase('tr-TR').trim();
+  let items = channels.filter(c => !hiddenSet('tv').has(c.url));
+  if (query) items = items.filter(c => (c.name + ' ' + effGroup(c)).toLocaleLowerCase('tr-TR').includes(query));
+  if (!items.length){ listEl.innerHTML = '<p class="hint" style="padding:14px 4px">Kanal bulunamadı.</p>'; return; }
+  const byGroup = new Map();
+  items.forEach(ch => { const g = effGroup(ch); if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(ch); });
+  const favs = favSet('tv');
+  orderedGroups([...byGroup.keys()], 'tv').forEach(g => {
+    const head = document.createElement('div'); head.className = 'pp-group-head';
+    head.innerHTML = '<span class="gdot" style="--gc:' + groupColor(g) + ';background:' + groupColor(g) + '"></span>' + esc(g) + '<span class="pp-count">' + byGroup.get(g).length + '</span>';
+    listEl.appendChild(head);
+    const grid = document.createElement('div'); grid.className = 'pp-grid';
+    byGroup.get(g).forEach(ch => {
+      const b = document.createElement('button'); b.className = 'pp-item' + (favs.has(ch.url) ? ' fav' : ''); b.type = 'button';
+      b.appendChild(logoBoxFor(ch, 'pp-logo'));
+      const nm = document.createElement('span'); nm.className = 'pp-name'; nm.textContent = ch.name;
+      b.appendChild(nm);
+      if (favs.has(ch.url)){ const st = document.createElement('span'); st.className = 'pp-fav'; st.textContent = '★'; b.appendChild(st); }
+      b.onclick = () => { if (!pinPickTarget) return; const t = pinPickTarget; pinChannelTo(ch, t.g, t.i); closePinPicker(); };
+      grid.appendChild(b);
+    });
+    listEl.appendChild(grid);
+  });
+}
+$('#closePinPicker').onclick = closePinPicker;
+$('#pinPicker').addEventListener('click', e => { if (e.target.id === 'pinPicker') closePinPicker(); });
+$('#pinPickerSearch').addEventListener('input', e => renderPinPickerList(e.target.value));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pinPicker').classList.contains('hidden')) closePinPicker(); });
 function loadItem(ch){
   if (isRadioItem(ch)) startRadio(ch);
   else loadTvItem(ch);
@@ -2794,7 +2828,7 @@ document.addEventListener('keydown', e => {
   const tag = document.activeElement ? document.activeElement.tagName : '';
   const typing = /INPUT|TEXTAREA|SELECT/.test(tag);
   if (e.key === 'Escape'){
-    ['settingsPanel','infoSheet','guidePanel','watchSheet'].forEach(id => $('#' + id).classList.add('hidden'));
+    ['settingsPanel','infoSheet','guidePanel','watchSheet','pinPicker'].forEach(id => $('#' + id).classList.add('hidden'));
     slots.forEach(s => s.qualMenu.classList.add('hidden'));
     return;
   }

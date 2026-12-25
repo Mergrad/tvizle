@@ -20,7 +20,7 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=320">
+<link rel="stylesheet" href="style.css?v=340">
 <script src="vendor/hls.min.js" defer></script>
 <link rel="stylesheet" href="design.css?v=21">
 </head>
@@ -74,6 +74,21 @@
         <input id="searchInput" type="search" placeholder="Kanal ara" autocomplete="off" enterkeyhint="search" aria-label="Ara">
         <button id="clearSearch" class="search-clear hidden" aria-label="Temizle">✕</button>
       </label>
+      <div class="media-tabs" role="tablist" aria-label="TV veya Radyo">
+        <button class="media-tab active" data-media="tv" role="tab" aria-selected="true"><svg class="ic"><use href="#i-tv"/></svg>TV <span class="mt-count" id="tvCount"></span></button>
+        <button class="media-tab" data-media="radio" role="tab" aria-selected="false"><svg class="ic"><use href="#i-radio"/></svg>Radyo <span class="mt-count" id="radioCount"></span></button>
+      </div>
+      <label class="sort-wrap">
+        <select id="sortSel" aria-label="Sıralama">
+          <option value="default">Varsayılan sıra</option>
+          <option value="az">Ad A → Z</option>
+          <option value="za">Ad Z → A</option>
+          <option value="favfirst">Favoriler önce</option>
+          <option value="recentfirst">Son izlenenler önce</option>
+          <option value="group">Gruba göre</option>
+          <option value="onair">Ekrandakiler önce</option>
+        </select>
+      </label>
       <button id="btnInstall" class="install-btn hidden"><svg class="ic"><use href="#i-download"/></svg><span>Kur</span></button>
       <button id="btnSettings" class="icon-btn" title="Ayarlar" aria-label="Ayarlar"><svg class="ic"><use href="#i-settings"/></svg></button>
 
@@ -119,24 +134,6 @@
     </header>
 
     <!-- filtre satırı: medya + gruplar (kompakt, oklarla kaydırılır) + sıralama -->
-    <div class="filter-row">
-      
-      <label class="sort-wrap">
-        <select id="sortSel" aria-label="Sıralama">
-          <option value="default">Varsayılan sıra</option>
-          <option value="az">Ad A → Z</option>
-          <option value="za">Ad Z → A</option>
-          <option value="favfirst">Favoriler önce</option>
-          <option value="recentfirst">Son izlenenler önce</option>
-          <option value="group">Gruba göre</option>
-          <option value="onair">Ekrandakiler önce</option>
-        </select>
-      </label>
-      <div class="media-tabs" role="tablist" aria-label="TV veya Radyo">
-        <button class="media-tab active" data-media="tv" role="tab" aria-selected="true"><svg class="ic"><use href="#i-tv"/></svg>TV <span class="mt-count" id="tvCount"></span></button>
-        <button class="media-tab" data-media="radio" role="tab" aria-selected="false"><svg class="ic"><use href="#i-radio"/></svg>Radyo <span class="mt-count" id="radioCount"></span></button>
-      </div>
-    </div>
 
     <!-- ÇALIŞMA ALANI: orta izleme (geniş) + sağ liste -->
     <div class="workspace" id="workspace">
@@ -158,6 +155,7 @@
             <button data-layout="4" title="2×2 dört ekran" aria-label="4 ekran"><span class="mini-diagram d4"><i></i><i></i><i></i><i></i></span></button>
             <button data-layout="focus" title="1 büyük + 3 küçük" aria-label="1 büyük 3 küçük"><span class="mini-diagram df"><i></i><i></i><i></i><i></i></span></button>
           </div>
+          <button id="btnStageFull" class="stage-guide-btn icon-big-btn hidden" title="Çoklu ekranı tam ekran yap" aria-label="Çoklu ekranı tam ekran yap"><svg class="ic"><use href="#i-full"/></svg></button>
           <span class="stats-wrap" id="statsWrapRow">
             <button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
             <button id="btnPresets" class="stage-guide-btn icon-big-btn" title="Sahneler (hazır ekran düzenleri)" aria-label="Sahneler">🎬</button>
@@ -192,8 +190,10 @@
           <button class="tile-btn" id="bgPlay" aria-label="Oynat / Duraklat"><span id="bgPlayIcon"><svg class="ic"><use href="#i-play"/></svg></span></button>
           <button class="tile-btn" id="bgMute" aria-label="Sesi aç/kapat"><svg class="ic"><use href="#i-mute"/></svg></button>
           <input id="bgVol" class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Radyo sesi">
+          <button class="tile-btn" id="bgHide" aria-label="Radyo çubuğunu gizle" title="Gizle"><svg class="ic"><use href="#i-chev-d"/></svg></button>
           <button class="tile-btn" id="bgClose" aria-label="Radyoyu kapat"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
+        <button id="bgShow" class="bg-show hidden" title="Radyoyu göster" aria-label="Radyoyu göster">🎧 <span id="bgShowName">Radyo</span></button>
         <video id="bgVideo" class="hidden" playsinline preload="none"></video>
 
         <!-- REHBER: ekran altı panel -->
@@ -260,6 +260,19 @@
   <button data-nav="fav"><span><svg class="ic"><use href="#i-star"/></svg></span>Favori</button>
   <button data-nav="recent"><span><svg class="ic"><use href="#i-clock"/></svg></span>Geçmiş</button>
 </nav>
+
+<!-- EKRAN GRUBU KANAL SEÇİCİ -->
+<div id="pinPicker" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Kanal seç">
+  <div class="sheet pin-picker-sheet">
+    <div class="sheet-head"><h3 id="pinPickerTitle">Kanal seç</h3><button id="closePinPicker" class="icon-btn" aria-label="Kapat">✕</button></div>
+    <p class="hint" id="pinPickerHint"></p>
+    <div class="pin-picker-tools">
+      <input id="pinPickerSearch" type="search" placeholder="Kanal ara…" aria-label="Kanal ara" autocomplete="off">
+      <button id="pinPickerClear" class="mini-btn hidden" type="button">🗑️ Boşalt</button>
+    </div>
+    <div id="pinPickerList" class="pin-picker-list"></div>
+  </div>
+</div>
 
 <!-- İZLEME GEÇMİŞİ -->
 <div id="watchSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="İzleme geçmişi">
@@ -335,10 +348,10 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=320"></script>
-<script src="radios-data.js?v=320"></script>
+<script src="channels-data.js?v=340"></script>
+<script src="radios-data.js?v=340"></script>
 <script src="app.js?v=325" defer></script>
-<script src="design.js?v=17" defer></script>
+<script src="design.js?v=18" defer></script>
 <script>
 /* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
 setTimeout(function(){
