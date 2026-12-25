@@ -1,6 +1,6 @@
 // Tvizle service worker — app shell cache (_channels ve sayfa)
-const CACHE = 'tvizle-v9';
-const ASSETS = ['./','index.html','style.css','app.js','channels-data.js','channels.json','epg-worker.js','vendor/hls.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+const CACHE = 'tvizle-v10';
+const ASSETS = ['./','index.html','style.css','app.js','channels-data.js','channels.json','radios-data.js','radios.json','epg-worker.js','vendor/hls.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

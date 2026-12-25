@@ -254,7 +254,7 @@
   },
   {
     "name": "Flash Haber TV",
-    "logo": "https://www.google.com/s2/favicons?sz=128&domain=flashhaber.com.tr",
+    "logo": "",
     "group": "Haber",
     "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtyycglqauzjhlive/broadcast_67c053c48829f.smil/playlist.m3u8",
     "urls": [
@@ -288,7 +288,7 @@
   },
   {
     "name": "Ekol TV",
-    "logo": "https://www.google.com/s2/favicons?sz=128&domain=ekoltv.com.tr",
+    "logo": "https://ekoltv.com.tr/favicon.ico",
     "group": "Haber",
     "url": "https://ekoltv-live.ercdn.net/ekoltv/ekoltv.m3u8",
     "urls": [
@@ -927,7 +927,7 @@
   },
   {
     "name": "Persiana",
-    "logo": "https://www.google.com/s2/favicons?sz=128&domain=persiana.live",
+    "logo": "https://www.persiana.live/favicon.ico",
     "group": "Müzik",
     "url": "https://turkhls.persiana.live/hls/stream.m3u8",
     "urls": [

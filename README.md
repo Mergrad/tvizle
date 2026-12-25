@@ -10,7 +10,9 @@ Play Store'a koymadan, bir web sitesinde yayınlayıp kullanıcıların **“Ana
 ## Öne çıkanlar
 
 - ▶️ **HLS (.m3u8) oynatma:** gömülü HLS.js + Safari'de native destek (CDN bağımlılığı yok)
-- 📺 **95 doğrulanmış Türkiye kanalı:** ulusal, haber, spor, çocuk, müzik, belgesel, film ve yerel kanallar. Liste tarayıcıda tek tek test edilerek hazırlandı; yalnızca gerçekten oynayan HTTPS kaynaklar alındı.
+- 📺 **95 doğrulanmış Türkiye kanalı + 48 radyo istasyonu:** ulusal, haber, spor, çocuk, müzik, belgesel, film ve yerel kanallar; Kral FM, Power FM, TRT FM gibi radyolar. Liste tarayıcıda tek tek test edilerek hazırlandı; yalnızca gerçekten oynayan HTTPS kaynaklar alındı.
+- 🖥️ **Çoklu ekran (1/2/4):** her ekrana kanaldaki **E1–E4** etiketiyle yayın verilir; her ekranın kendi tam ekranı, hızı (1x–2x), sesi (%40 başlangıç), kapatma düğmesi ve kenardan kenara zaman şeridi vardır. Kontroller tüm ekranlarda senkron çalışır, 3 saniye hareketsizlikte birlikte gizlenir.
+- 🏷️ **Grup etiketleri (G1–G8):** kanaldaki **G** etiketleriyle kendi gruplarınızı oluşturun; TV/Radyo Gruplar sekmeleri varsayılan kapalıdır. Kayıtlı sahneler ekran düzenini ve kanalları tek dokunuşla geri getirir.
 - 📅 **Canlı program rehberi (EPG):** kanal satırlarında “şimdi / sonraki” program, ilerleme çubuğu, oynatıcı üstünde program adı; bilgi penceresinde şimdi/sonraki; gün sekmeli (**Bugün / Yarın / +2**) tam rehber.
 - 🎛️ **Video üstü oynatıcı kontrolleri:** oynat/duraklat, ses + ses çubuğu, kalite seçimi (Otomatik/1080p/720p…), tam ekran, PiP, önceki/sonraki kanal, favori, canlı yayın göstergesi
 - 🖤 **Mağaza tarzı arayüz:** siyah zemin + kırmızı **TV İZLE** logosu, sol ikon menüsü, beyaz kanal logolu satırlar, sarı vurgu çizgileri, mobil alt menü
@@ -25,7 +27,8 @@ Play Store'a koymadan, bir web sitesinde yayınlayıp kullanıcıların **“Ana
 ## Kanal listesi hakkında
 
 - Varsayılan liste `channels.json` içinde; `channels-data.js` aynı listenin gömülü kopyasıdır (çevrimdışı/ilk açılış için).
-- Her kanal için `url` (birincil) ve `urls` (yedekler) alanları vardır. Uygulama yalnızca **HTTPS** adresleri kullanır; HTTP karışık içerik nedeniyle HTTPS sitelerde çalışmaz.
+- Her kanal için `url` (birincil) ve `urls` (yedekler) alanları vardır. Radyo listesi Radio Browser verilerinden derlenir (`radios.json`).
+- Kanallar logosuz/ölü kaynaktan gelse bile satırda renkli baş harf karosuyla her zaman görünür; logolar sayfa açılışında gecikmesiz yüklenir. Uygulama yalnızca **HTTPS** adresleri kullanır; HTTP karışık içerik nedeniyle HTTPS sitelerde çalışmaz.
 - Kanal kimlikleri iptv-org kimlikleriyle uyumludur (`TRT1.tr`, `ATV.tr`, `CNNTurk.tr` gibi). EPG eşleşmesi bu kimlikler ve kanal adı üzerinden yapılır.
 - Yayın adresleri halka açık kaynaklardan ve kanalların kendi web oynatıcılarından alınır. Bir adres zamanla ölürse uygulama aynı kanalın `urls` listesindeki yedekleri dener; hiçbiri açılmazsa hata ekranındaki **Sonraki kanal** ile devam edebilirsiniz.
 - Yayınlar Chromium/Edge + hls.js ile test edilir. Tarayıcıda donanım hızlandırma kapalıysa 1080p yayınlarda takılma görülebilir; bu bir yayın hatası değildir.
@@ -47,6 +50,7 @@ Play Store'a koymadan, bir web sitesinde yayınlayıp kullanıcıların **“Ana
 | `vendor/hls.min.js` | Gömülü HLS oynatıcı kütüphanesi |
 | `channels.json` | Doğrulanmış varsayılan kanal listesi |
 | `channels-data.js` | Kanal listesinin gömülü kopyası |
+| `radios.json` / `radios-data.js` | Varsayılan radyo istasyonları (liste + gömülü kopya) |
 | `manifest.webmanifest` | PWA kurulum bilgisi (isim, ikon, renk) |
 | `sw.js` | Service Worker (uygulama kabuğu önbelleği) |
 | `icons/` | 192 / 512 / maskable / Apple ikonları |

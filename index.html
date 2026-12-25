@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" href="style.css?v=113">
+<link rel="stylesheet" href="style.css?v=114">
 <script src="vendor/hls.min.js" defer></script>
 </head>
 <body>
@@ -49,6 +49,18 @@
   <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
   <symbol id="i-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14M7.76 16.24a6 6 0 0 1 0-8.49M16.24 7.76a6 6 0 0 1 0 8.49M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-layout1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/></symbol>
+  <symbol id="i-layout2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></symbol>
+  <symbol id="i-layout4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></symbol>
+  <symbol id="i-muteall" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></symbol>
+  <symbol id="i-closeall" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m15 15 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-multifull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2 2v-3"/><rect x="9" y="9" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></symbol>
+  <symbol id="i-scenes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+  <symbol id="i-groupplus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path d="M12 10v6M9 13h6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></symbol>
 </svg>
 <div class="app">
   <!-- SOL RAY (masaüstü) -->
@@ -72,6 +84,18 @@
     <!-- ÜST BAR -->
     <header class="topbar">
       <a class="mobile-logo" href="#" id="brandHomeMobile"><span class="logo-tv">TV</span><span class="logo-izle">İZLE</span></a>
+      <div class="media-switch" role="tablist" aria-label="Medya türü">
+        <button id="btnMediaTv" class="media-btn active" title="TV kanalları" aria-label="TV"><svg class="ic"><use href="#i-tv"/></svg><span>TV</span></button>
+        <button id="btnMediaRadio" class="media-btn" title="Radyo istasyonları" aria-label="Radyo"><svg class="ic"><use href="#i-radio"/></svg><span>Radyo</span></button>
+      </div>
+      <div class="layout-switch" aria-label="Ekran yerleşimi ve toplu kontroller">
+        <button class="icon-btn lay-btn active" data-layout="1" title="Tek ekran" aria-label="Tek ekran"><svg class="ic"><use href="#i-layout1"/></svg></button>
+        <button class="icon-btn lay-btn" data-layout="2" title="2 ekran" aria-label="2 ekran"><svg class="ic"><use href="#i-layout2"/></svg></button>
+        <button class="icon-btn lay-btn" data-layout="4" title="4 ekran" aria-label="4 ekran"><svg class="ic"><use href="#i-layout4"/></svg></button>
+        <button id="btnMuteAll" class="icon-btn" title="Tüm sesleri kapat" aria-label="Tüm sesleri kapat"><svg class="ic"><use href="#i-muteall"/></svg></button>
+        <button id="btnCloseAll" class="icon-btn" title="Tüm ekranları kapat" aria-label="Tüm ekranları kapat"><svg class="ic"><use href="#i-closeall"/></svg></button>
+        <button id="btnMultiFull" class="icon-btn" title="Çoklu ekranı tam ekran yap" aria-label="Çoklu ekranı tam ekran yap"><svg class="ic"><use href="#i-multifull"/></svg></button>
+      </div>
       <label class="search">
         <span class="search-ic"><svg class="ic"><use href="#i-search"/></svg></span>
         <input id="searchInput" type="search" placeholder="Kanal ara" autocomplete="off" enterkeyhint="search" aria-label="Kanal ara">
@@ -83,81 +107,22 @@
         <button id="btnSettings" class="icon-btn" title="Ayarlar"><svg class="ic"><use href="#i-settings"/></svg></button>
       </div>
     </header>
+    <div class="radiobar hidden" id="radioBar">
+      <span class="radiobar-ic" aria-hidden="true"><svg class="ic"><use href="#i-radio"/></svg></span>
+      <span class="radiobar-name">Radyo</span>
+      <span class="radiobar-count" id="radioCount"></span>
+    </div>
 
-    <!-- PLAYER -->
-    <section class="player" id="player" aria-label="Canlı yayın oynatıcı">
-      <video id="video" playsinline preload="none" poster=""></video>
+    <!-- EKRANLAR (çoklu ekran) -->
+    <section class="screens layout-1" id="screens" aria-label="Ekranlar"></section>
 
-      <!-- POSTER (kanal seçilmeden) -->
-      <div class="poster" id="poster">
-        <div class="poster-glow"></div>
-        <div class="poster-inner">
-          <div class="poster-logo" id="posterLogo"><span class="logo-tv">TV</span><span class="logo-izle">İZLE</span></div>
-          <div class="poster-title" id="posterTitle">Canlı TV</div>
-          <div class="poster-sub" id="posterSub">İzlemek istediğin kanalı seç</div>
-          <button class="poster-play" id="posterPlay" aria-label="Oynat"><span>▶</span></button>
-          <div class="poster-hint" id="posterHint">Kanal listesi yükleniyor…</div>
-        </div>
-      </div>
-
-      <!-- YÜKLEME -->
-      <div class="buffering hidden" id="buffering"><span class="spinner"></span></div>
-
-      <!-- HATA -->
-      <div class="p-error hidden" id="pError">
-        <div class="p-error-card">
-          <div class="p-error-icon">📡</div>
-          <h3 id="pErrorTitle">Yayın açılamadı</h3>
-          <p id="pErrorMessage">Kanal şu an yayında olmayabilir veya bölgenizde kısıtlı olabilir.</p>
-          <div class="p-error-actions">
-            <button class="btn btn-primary" id="btnRetry"><svg class="ic"><use href="#i-retry"/></svg> Tekrar dene</button>
-            <button class="btn btn-outline" id="btnErrorNext"><svg class="ic"><use href="#i-next"/></svg> Sonraki kanal</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- KONTROL KATMANI -->
-      <div class="p-overlay" id="pOverlay">
-        <div class="p-top">
-          <button class="ov-btn" id="btnClosePlayer" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button>
-          <img id="ovLogo" class="ov-logo hidden" alt="">
-          <div class="ov-title-wrap">
-            <div class="ov-name" id="ovName">Kanal</div>
-            <div class="ov-sub"><span class="live-dot"></span> CANLI <span id="ovGroup" class="ov-group"></span></div>
-            <div class="ov-program" id="ovProgram"></div>
-          </div>
-          <div class="ov-top-actions">
-            <button class="ov-btn" id="btnFavNow" title="Favorilere ekle" aria-label="Favori">☆</button>
-            <button class="ov-btn" id="btnPrev" title="Önceki kanal" aria-label="Önceki kanal"><svg class="ic"><use href="#i-prev"/></svg></button>
-            <button class="ov-btn" id="btnNext" title="Sonraki kanal" aria-label="Sonraki kanal"><svg class="ic"><use href="#i-next"/></svg></button>
-          </div>
-        </div>
-
-        <div class="p-center">
-          <button class="ov-play-big" id="btnPlayBig" aria-label="Oynat / Durdur"><span id="playIcon"><svg class="ic"><use href="#i-play"/></svg></span></button>
-        </div>
-
-        <div class="p-bottom">
-          <div class="p-progress"><span class="p-progress-live"></span></div>
-          <div class="p-controls">
-            <button class="ov-btn" id="btnPlay" aria-label="Oynat / Durdur"><span id="playIconSmall"><svg class="ic"><use href="#i-play"/></svg></span></button>
-            <button class="ov-btn" id="btnMute" aria-label="Sesi aç/kapat"><svg class="ic"><use href="#i-volume"/></svg></button>
-            <input id="volSlider" class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Ses seviyesi">
-            <span class="live-badge"><span class="live-dot"></span>CANLI</span>
-            <div class="spacer"></div>
-            <button class="ov-btn quality-btn" id="btnQuality" aria-label="Kalite"><svg class="ic"><use href="#i-sliders"/></svg> <span id="qualityLabel">Otomatik</span></button>
-            <button class="ov-btn" id="btnPip" aria-label="Resim içinde resim"><svg class="ic"><use href="#i-pip"/></svg></button>
-            <button class="ov-btn" id="btnFullscreen" aria-label="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button>
-          </div>
-        </div>
-
-        <!-- KALİTE MENÜSÜ -->
-        <div class="quality-menu hidden" id="qualityMenu">
-          <div class="qm-head">Yayın Kalitesi</div>
-          <div class="qm-list" id="qualityList"></div>
-        </div>
-      </div>
-    </section>
+    <!-- TV / RADYO GRUPLARI (daraltılmış sekmeler) -->
+    <div class="groups-bar">
+      <button id="tabTvGroups" class="group-tab active" title="TV grupları" aria-expanded="false"><svg class="ic"><use href="#i-tv"/></svg><span>TV Gruplar</span></button>
+      <button id="tabRadioGroups" class="group-tab" title="Radyo grupları" aria-expanded="false"><svg class="ic"><use href="#i-radio"/></svg><span>Radyo Gruplar</span></button>
+      <span class="groups-hint">Gruptan seçmek için kanaldaki <b>G</b>, ekrana vermek için <b>E</b> etiketlerini kullanın.</span>
+    </div>
+    <div class="groups-panel hidden" id="groupsPanel"></div>
 
     <!-- KANAL BİLGİ / BAŞLIK -->
     <div class="content-head">
@@ -166,9 +131,14 @@
         <p class="muted" id="sectionSub">Kanal listesi yükleniyor…</p>
       </div>
       <div class="head-actions">
+        <button class="icon-btn tool-btn" id="btnSort" title="Sıralama: varsayılan" aria-label="Sıralama"><svg class="ic"><use href="#i-sort"/></svg></button>
+        <button class="icon-btn tool-btn" id="btnHistory" title="İzleme geçmişi" aria-label="İzleme geçmişi"><svg class="ic"><use href="#i-clock"/></svg></button>
+        <button class="icon-btn tool-btn" id="btnScenes" title="Kayıtlı sahneler" aria-label="Kayıtlı sahneler" aria-expanded="false"><svg class="ic"><use href="#i-scenes"/></svg></button>
+        <button class="icon-btn tool-btn" id="btnCreateGroup" title="Grup oluştur" aria-label="Grup oluştur"><svg class="ic"><use href="#i-groupplus"/></svg></button>
         <button class="chip-toggle" id="btnGrid" title="Görünüm"><svg class="ic"><use href="#i-grid"/></svg></button>
         <span class="count-pill" id="countText"></span>
       </div>
+      <div class="scenes-panel hidden" id="scenesPanel"></div>
     </div>
 
     <!-- KATEGORİLER -->
@@ -237,7 +207,7 @@
       <p><b>iPhone (Safari):</b> Paylaş ⤴︎ → Ana Ekrana Ekle.</p>
       <p class="hint">Kurulum için sitenin HTTPS ile yayınlanması gerekir.</p>
     </div>
-    <p class="hint">Tvizle v1.1.0</p>
+    <p class="hint">Tvizle v1.2.0</p>
   </div>
 </div>
 
@@ -279,7 +249,8 @@
 </div>
 
 <div id="toast" class="toast hidden"></div>
-<script src="channels-data.js?v=113"></script>
-<script src="app.js?v=113" defer></script>
+<script src="channels-data.js?v=114"></script>
+<script src="radios-data.js?v=114"></script>
+<script src="app.js?v=114" defer></script>
 </body>
 </html>
