@@ -15,61 +15,30 @@
   title.className = 'design-stage-title';
   title.textContent = 'İzleme';
   toolbar.prepend(title);
-  const layoutButton = document.createElement('button');
-  layoutButton.className = 'design-button';
-  layoutButton.type = 'button';
-  layoutButton.textContent = '▦  Ekran düzeni';
-  layoutButton.setAttribute('aria-expanded', 'false');
-  layoutButton.setAttribute('aria-controls', 'designLayoutPanel');
-  const layoutPanel = document.createElement('section');
-  layoutPanel.id = 'designLayoutPanel';
-  layoutPanel.className = 'design-layout-panel';
-  layoutPanel.hidden = true;
-  layoutPanel.setAttribute('aria-label', 'Ekran düzeni ve gruplar');
-  toolbar.append(layoutButton);
-  toolbar.after(layoutPanel);
+    const layoutPanel = document.createElement('section'); layoutPanel.id='designLayoutPanel'; layoutPanel.className='design-layout-panel'; layoutPanel.hidden=true; /* v27: panel kaldirildi */
+
   const layoutLabel = document.createElement('p');
   layoutLabel.textContent = 'Ekran yerleşimi';
   /* etiket deck tasindigi icin panelde tutulmaz */
-  move(q('.layout-seg'), layoutPanel);
+  // Yerlesim simgeleri + global aksiyonlar (metinsiz) toolbar'a
+  const topCtrls = document.createElement('div');
+  topCtrls.className = 'studio-top-controls';
+  toolbar.append(topCtrls);
+  move(q('.layout-seg'), topCtrls);
   const actions = document.createElement('div');
   actions.className = 'design-layout-actions';
-  layoutPanel.append(actions);
-  ['#btnMuteAll','#btnCloseAll','#btnPresets'].forEach(s => move(q(s), actions));
-  q('#btnPresets').title = 'Kayıtlı sahneler';
-  q('#btnPresets').setAttribute('aria-label', 'Kayıtlı sahneler');
-  const pinsTitle = document.createElement('p');
-  pinsTitle.textContent = 'Sabit ekran grupları';
-  layoutPanel.append(pinsTitle);
-  move(q('#pinArea'), layoutPanel);
-  const closeLayout = () => {
-    layoutPanel.hidden = true;
-    layoutButton.setAttribute('aria-expanded', 'false');
-  };
-  const closeLayoutButton = document.createElement('button');
-  closeLayoutButton.type = 'button';
-  closeLayoutButton.className = 'layout-panel-close';
-  closeLayoutButton.textContent = 'Kapat';
-  closeLayoutButton.onclick = closeLayout;
-  layoutPanel.prepend(closeLayoutButton);
-  layoutButton.onclick = () => {
-    layoutPanel.hidden = !layoutPanel.hidden;
-    layoutButton.setAttribute('aria-expanded', String(!layoutPanel.hidden));
-  };
-  layoutPanel.querySelectorAll('.layout-seg button').forEach(b => b.addEventListener('click', closeLayout));
-  document.addEventListener('click', e => {
-    if (!layoutPanel.hidden && !layoutPanel.contains(e.target) && !layoutButton.contains(e.target)) closeLayout();
-  });
-  document.addEventListener('pointerdown', e => {
-    if (!layoutPanel.hidden && !layoutPanel.contains(e.target) && !layoutButton.contains(e.target)) closeLayout();
-  }, true);
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !layoutPanel.hidden) {
-      layoutPanel.hidden = true;
-      layoutButton.setAttribute('aria-expanded', 'false');
-      layoutButton.focus();
-    }
-  });
+  topCtrls.append(actions);
+  ['#btnMuteAll','#btnCloseAll','#btnStageFull'].forEach(s => { const el=q(s); if(el) move(el, actions); });
+  // v27: Sabit ekran gruplari en ust satira (Radyo sekmesi yanina)
+  const pinArea = q('#pinArea');
+  if (pinArea) {
+    pinArea.classList.add('top-pin-area');
+    const mediaTabs = q('.media-tabs');
+    if (mediaTabs && mediaTabs.parentElement) mediaTabs.parentElement.insertBefore(pinArea, mediaTabs.nextSibling);
+    else top.append(pinArea);
+  }
+  const closeLayout = ()=>{};
+
   const guideBar = document.createElement('div');
   guideBar.className = 'design-guide-bar';
   stage.after(guideBar);
@@ -92,27 +61,43 @@
   move(q('#btnGuideStage'), guideBar);
   q('#btnGuideStage').classList.add('design-guide-button');
   q('#btnGuideStage').setAttribute('aria-label', 'Yayın akışı');
+
+  // Kay?tl? sahneler Listeyi d?zenle alanina tasindi
+  const presetsBtn = q('#btnPresets');
+  if (presetsBtn){
+    presetsBtn.classList.add('mini-btn');
+    presetsBtn.title='Kay?tl? sahneler';
+    presetsBtn.setAttribute('aria-label','Kay?tl? sahneler');
+    const placePresets = () => { const mg = q('.design-management'); if (mg) mg.append(presetsBtn); else guideBar.insertBefore(presetsBtn, q('#btnGuideStage')); };
+    placePresets(); setTimeout(placePresets, 0);
+  }
   q('#btnGuideStage').setAttribute('aria-controls', 'guidePanel');
   const syncGuideExpanded = () => q('#btnGuideStage').setAttribute('aria-expanded', String(!q('#guidePanel').classList.contains('hidden')));
   new MutationObserver(syncGuideExpanded).observe(q('#guidePanel'), {attributes:true,attributeFilter:['class']});
   syncGuideExpanded();
   move(q('#btnWatchLog'), head);
   q('#btnWatchLog').title = 'İzleme geçmişi';
+
+  // siralama alani izleme gecmisi simgesinin soluna
+  const sortWrap = q('.sort-wrap');
+  if (sortWrap && q('#btnWatchLog')) head.insertBefore(sortWrap, q('#btnWatchLog'));
   q('#statsWrapRow').classList.add('design-stats');
 
   const shortcuts = document.createElement('div');
   shortcuts.className = 'design-shortcuts';
   panel.insertBefore(shortcuts, head.nextSibling);
   move(q('.stage-cats'), shortcuts);
-  const labels = {'Son İzlenen':'Son izlenenler','Favoriler':'Favoriler','Silinen':'Gizlenenler'};
-  document.querySelectorAll('.stage-cat').forEach(b => {
-    const label = labels[b.dataset.stagecat];
+  const labelForCat = key => key === 'Son İzlenen' ? (media === 'radio' ? 'Son Dinlenenler' : 'Son İzlenenler') : key === 'Favoriler' ? 'Favoriler' : 'Gizlenenler';
+  const syncCatLabels = () => document.querySelectorAll('.stage-cat').forEach(b => {
+    const label = labelForCat(b.dataset.stagecat);
     const count = b.querySelector('.cat-count');
     if (label && count) {
       b.replaceChildren(document.createTextNode(label + ' '), count);
       b.title = label;
     }
   });
+  syncCatLabels();
+  document.querySelectorAll('.media-tab').forEach(tab => tab.addEventListener('click', () => setTimeout(syncCatLabels, 0)));
   const panelTitle = document.createElement('h2');
   panelTitle.className = 'design-panel-title';
   panelTitle.textContent = 'Kanallar';
@@ -149,10 +134,11 @@
   summary.textContent = 'Listeyi düzenle';
   management.append(summary);
   head.after(management);
+  const _pb = q('#btnPresets'); if (_pb) management.append(_pb);
   ['#btnNewGroup','#btnResetGroups','#btnSortMode','#btnSaveOrder','#btnResetOrder',
    '#btnCancelOrder','#btnGrouped','#btnClearRecent','#btnRestoreAll','#btnLockHidden','#btnExpandAll']
     .forEach(s => move(q(s), management));
-  move(q('.sort-wrap'), management);
+  // sort-wrap izleme gecmisi soluna tasindi
   document.querySelectorAll('.media-tab').forEach(tab => tab.addEventListener('click', () => {
     panelTitle.textContent = tab.dataset.media === 'radio' ? 'Radyolar' : 'Kanallar';
   }));
@@ -183,16 +169,14 @@
 
   const title = q('.design-stage-title');
   const layoutButton = q('.design-button');
-  layoutButton.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg> Ekran düzeni';
+  if (layoutButton) layoutButton.innerHTML = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M12 12h9"/></svg>';
   q('#btnWatchLog').innerHTML = '<svg class="ic"><use href="#i-clock"/></svg>';
+  // v27: baslik yazisi kaldirildi, yerlesim+aksiyonlar toolbar'a tasindi
   const heading = document.createElement('div');
-  heading.className = 'studio-heading';
-  const eyebrow = document.createElement('span');
-  eyebrow.className = 'studio-eyebrow';
-  eyebrow.innerHTML = '<i></i> CANLI YAYIN';
-  title.textContent = 'TV oynatıcı';
+  heading.className = 'studio-heading studio-heading--controls';
+  title.textContent = '';
+  title.style.display = 'none';
   title.before(heading);
-  heading.append(eyebrow, title);
 
   const now = q('.design-now-playing');
   const name = now.querySelector('strong'), group = now.querySelector('small');
@@ -210,13 +194,14 @@
   const epg = document.createElement('section');
   epg.className = 'studio-epg';
   epg.setAttribute('aria-label', 'Program bilgisi');
-  const epgHead = document.createElement('div');
-  epgHead.className = 'studio-epg-head';
-  epgHead.innerHTML = '<span class="studio-epg-icon"><svg class="ic"><use href="#i-guide"/></svg></span><h3>Program bilgisi</h3>';
   const epgBody = document.createElement('div');
   epgBody.className = 'studio-epg-body';
-  epg.append(epgHead, epgBody);
-  q('.design-guide-bar').after(epg);
+  epg.append(epgBody);
+  // Program bilgisi yayin listesi paneline tasindi
+  const gridPanel = q('#gridPanel');
+  const tileGrid = q('#tileGrid');
+  if (gridPanel && tileGrid) gridPanel.insertBefore(epg, tileGrid);
+  else q('.design-guide-bar').after(epg);
 
   const makeProgram = (label, p, pct) => {
     const el = document.createElement('div');
@@ -309,7 +294,7 @@
   const rail = document.createElement('div');
   rail.className = 'studio-quick-rail';
   quick.append(quickHead, rail);
-  q('.studio-epg').after(quick);
+  const _gb = q('.design-guide-bar'); if (_gb) _gb.after(quick); else q('.studio-epg').after(quick);
   let quickKey = '';
   const updateQuick = () => {
     const items = channels.filter(ch => !hiddenSet('tv').has(ch.url)).slice(0, 10);
@@ -353,97 +338,14 @@
 (() => {
   const q = s => document.querySelector(s);
   const stage = q('#stage');
-  // Aktif ekran kontrolleri + yerleşim/global düğmeler sahne altı bilgi paneline (guideBar)
-  const guideBar = q('.design-guide-bar');
-  const guideBtn = q('#btnGuideStage');
-  if (guideBar && guideBtn){
-    const actions = q('.design-layout-actions');
-    if (actions){
-      const sf = q('#btnStageFull'); if (sf) actions.append(sf);
-      actions.classList.add('deck-actions');
-      guideBar.insertBefore(actions, guideBtn);
-    }
-    const segNow = q('.layout-seg');
-    if (segNow) guideBar.insertBefore(segNow, actions || guideBtn);
-    const mkGroup = cls => { const d = document.createElement('div'); d.className = 'deck-group ' + cls; guideBar.insertBefore(d, guideBtn); return d; };
-    const transport = mkGroup('deck-transport');
-    const soundG = mkGroup('deck-sound');
-    const extras = mkGroup('deck-extras');
-    const mkBtn = (parent, icon, label) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'tile-btn deck-btn';
-      if (icon) b.innerHTML = svgIcon(icon);
-      b.title = label; b.setAttribute('aria-label', label);
-      parent.append(b); return b;
-    };
-    const prevB = mkBtn(transport, 'chev-l', 'Önceki kanal');
-    const playB = mkBtn(transport, 'play', 'Oynat / duraklat');
-    const nextB = mkBtn(transport, 'chev-r', 'Sonraki kanal');
-    const muteB = mkBtn(soundG, 'mute', 'Sesi aç/kapat');
-    const vol = document.createElement('input');
-    vol.type = 'range'; vol.min = '0'; vol.max = '1'; vol.step = '.05'; vol.className = 'deck-vol';
-    vol.setAttribute('aria-label', 'Aktif ekran sesi');
-    soundG.append(vol);
-    const speedB = mkBtn(extras, null, 'Oynatma hızı');
-    const speedLabel = document.createElement('span'); speedLabel.textContent = '1x'; speedB.append(speedLabel);
-    const favB = mkBtn(extras, null, 'Favori'); favB.textContent = '☆';
-    const qualB = mkBtn(extras, 'sliders', 'Yayın kalitesi');
-    const qualLabel = document.createElement('span'); qualLabel.textContent = 'Kalite'; qualB.appendChild(document.createTextNode(' ')); qualB.appendChild(qualLabel);
-    const pipB = mkBtn(extras, 'pip', 'Resim içinde resim');
-    const fullB = mkBtn(extras, 'full', 'Tam ekran');
-    const act = fn => () => { const s = slots[activeSlot]; if (s) fn(s); syncDeck(); };
-    prevB.onclick = act(s => stepSlot(s, -1));
-    playB.onclick = act(s => toggleSlotPlay(s));
-    nextB.onclick = act(s => stepSlot(s, 1));
-    muteB.onclick = act(s => setSlotMuted(s, !s.muted, true));
-    vol.oninput = () => { const s = slots[activeSlot]; if (!s) return; s.volume = Number(vol.value); s.video.volume = s.volume; if (s.volume > 0 && s.muted) setSlotMuted(s, false); else syncDeck(); };
-    speedB.onclick = act(s => cycleSpeed(s));
-    favB.onclick = act(s => { if (s.item) toggleFav(s.item); });
-    qualB.onclick = act(s => toggleSlotQuality(s));
-    pipB.onclick = act(s => toggleSlotPip(s));
-    fullB.onclick = act(s => toggleTileFullscreen(s));
-    function syncDeck(){
-      const s = slots[activeSlot]; if (!s) return;
-      playB.innerHTML = s.playIc ? s.playIc.innerHTML : svgIcon(s.playing ? 'pause' : 'play');
-      muteB.innerHTML = s.muteIc ? s.muteIc.innerHTML : svgIcon(s.muted ? 'mute' : 'volume');
-      muteB.classList.toggle('muted-on', s.muted);
-      if (document.activeElement !== vol) vol.value = s.muted ? 0 : s.volume;
-      speedLabel.textContent = s.speedLabel ? s.speedLabel.textContent : '1x';
-      favB.textContent = s.favBtn ? s.favBtn.textContent : '☆';
-      favB.classList.toggle('on', !!(s.favBtn && s.favBtn.classList.contains('on')));
-      qualLabel.textContent = s.qLabel ? s.qLabel.textContent : 'Otomatik';
-      const has = !!s.item;
-      [prevB, playB, nextB, muteB, vol, speedB, favB, qualB, pipB, fullB].forEach(b => { b.disabled = !has; });
-      qualB.classList.toggle('hidden', !has);
-      pipB.classList.toggle('hidden', !has);
-    }
-    window.syncDeckControls = syncDeck;
-    new MutationObserver(syncDeck).observe(q('#statSlotName'), {childList:true, subtree:true});
-    setInterval(syncDeck, 1500);
-    syncDeck();
-  }
-  // Give each layout an explicit label and keep saved scenes in a secondary section.
-  const layoutPanel = q('#designLayoutPanel');
-  const layoutNames = {'1':'Tek', '2':'İki', '3':'Üç', '4':'Dört', focus:'Odak'};
-  document.querySelectorAll('.layout-seg button').forEach(b => {
-    const label = document.createElement('span');
-    label.className = 'studio-layout-label';
-    label.textContent = layoutNames[b.dataset.layout];
-    b.append(label);
-  });
-  const actionNames = {'btnMuteAll':'Tümünü sustur','btnCloseAll':'Tümünü kapat','btnPresets':'Kayıtlı sahneler'};
+  // v27: deck kaldirildi; kontroller ekranda, global aksiyonlar toolbar'da.
+  window.syncDeckControls = function(){};
+
+  // v27: layout panel kaldirildi; pinArea topbar'da.
+  const actionNames = {'btnMuteAll':'T?m?n? sustur','btnCloseAll':'T?m?n? kapat','btnPresets':'Kay?tl? sahneler'};
   Object.entries(actionNames).forEach(([id]) => {
     const b = q('#' + id); if (b) b.classList.add('studio-layout-action', 'deck-action');
   });
-  const pins = q('#pinArea');
-  const pinsTitle = pins.previousElementSibling;
-  const pinDetails = document.createElement('details');
-  pinDetails.className = 'studio-pin-details';
-  const pinSummary = document.createElement('summary');
-  pinSummary.textContent = 'Sabit ekran grupları';
-  pinDetails.append(pinSummary, pins);
-  if (pinsTitle?.tagName === 'P') pinsTitle.remove();
-  layoutPanel.append(pinDetails);
 
   // Keep the main channel filters above the category selector.
   const shortcuts = q('.design-shortcuts'), category = q('.design-category');
@@ -748,6 +650,13 @@
     const tile = e.target.closest('.tile.overlay-managed');
     if (!tile || e.target.closest(interactive) || tile.classList.contains('is-empty')) return;
     if (Date.now() < suppressClickUntil) { e.stopImmediatePropagation(); return; }
+    const slot = slots[Number(tile.dataset.slot)];
+    if (e.detail >= 2 && slot){
+      selectSlot(slot.idx);
+      dblTapAction(slot, e.clientX);
+      e.stopImmediatePropagation();
+      return;
+    }
     selectSlot(Number(tile.dataset.slot));
     setVisible(tile, !tile.classList.contains('overlay-visible'));
     e.stopImmediatePropagation();

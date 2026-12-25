@@ -20,9 +20,9 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=350">
+<link rel="stylesheet" href="style.css?v=400">
 <script src="vendor/hls.min.js" defer></script>
-<link rel="stylesheet" href="design.css?v=21">
+<link rel="stylesheet" href="design.css?v=400">
 </head>
 <body>
 
@@ -223,16 +223,33 @@
           <button class="mini-btn hidden" id="btnLockHidden" title="Silinen alanını kilitle / aç">🔒 Kilitle</button>
           <button class="mini-btn icon-only expand-btn hidden" id="btnExpandAll" title="Tüm grupları aç/kapat" aria-label="Tüm grupları aç/kapat"></button>
         </div>
-        <div class="pin-area" id="pinArea" aria-label="Ekran grupları">
+        <div class="pin-area" id="pinArea" aria-label="Ekran gruplar?">
+          <div class="pin-tabs" role="tablist" aria-label="Grup t?r?">
+            <button class="pin-tab active" data-pintab="tv" role="tab" aria-selected="true">TV Gruplar?</button>
+            <button class="pin-tab" data-pintab="radio" role="tab" aria-selected="false">Radyo Gruplar?</button>
+          </div>
           <div class="pin-groups" id="pinGroups"></div>
           <div class="pin-selector">
-            <button class="pin-sel" data-pingroup="1" title="1. ekran grubu (canlı ekranlar)">1</button>
+            <button class="pin-sel" data-pingroup="1" title="1. ekran grubu (canl? ekranlar)">1</button>
             <button class="pin-sel" data-pingroup="2" title="2. ekran grubu">2</button>
             <button class="pin-sel" data-pingroup="3" title="3. ekran grubu">3</button>
-            <button id="btnPlayPinned" class="mini-btn icon-only play-pinned" title="Seçili ekran grubunu oynat" aria-label="Seçili grubu oynat"><svg class="ic"><use href="#i-play"/></svg></button>
+            <button id="btnPlayPinned" class="mini-btn icon-only play-pinned" title="Se?ili ekran grubunu oynat" aria-label="Se?ili grubu oynat"><svg class="ic"><use href="#i-play"/></svg></button>
           </div>
+          
         </div>
         <section class="tile-grid" id="tileGrid"></section>
+        <div id="pinPicker" class="pin-picker-inline hidden" aria-label="Kanal se?">
+            <div class="pin-picker-head">
+              <h3 id="pinPickerTitle">Kanal se?</h3>
+              <button id="closePinPicker" class="icon-btn" aria-label="Kapat">?</button>
+            </div>
+            <p class="hint" id="pinPickerHint"></p>
+            <div class="pin-picker-tools">
+              <input id="pinPickerSearch" type="search" placeholder="Kanal / radyo ara" aria-label="Ara" autocomplete="off">
+              <button id="pinPickerClear" class="mini-btn hidden" type="button">Bo?alt</button>
+            </div>
+            <div id="pinPickerList" class="pin-picker-list"></div>
+          </div>
         <div class="hidden-lock hidden" id="hiddenLocked"><div class="empty-icon">🔒</div><h3>Silinen kilitli</h3><p>Gizlenen kanal ve radyolar kilit açıkken görünür.</p><button class="btn btn-primary" id="btnUnlockHidden">🔓 Kilidi aç</button></div>
         <div class="grid-empty hidden" id="gridEmpty">
           <div class="empty-icon">📺</div>
@@ -262,17 +279,7 @@
 </nav>
 
 <!-- EKRAN GRUBU KANAL SEÇİCİ -->
-<div id="pinPicker" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Kanal seç">
-  <div class="sheet pin-picker-sheet">
-    <div class="sheet-head"><h3 id="pinPickerTitle">Kanal seç</h3><button id="closePinPicker" class="icon-btn" aria-label="Kapat">✕</button></div>
-    <p class="hint" id="pinPickerHint"></p>
-    <div class="pin-picker-tools">
-      <input id="pinPickerSearch" type="search" placeholder="Kanal ara…" aria-label="Kanal ara" autocomplete="off">
-      <button id="pinPickerClear" class="mini-btn hidden" type="button">🗑️ Boşalt</button>
-    </div>
-    <div id="pinPickerList" class="pin-picker-list"></div>
-  </div>
-</div>
+
 
 <!-- İZLEME GEÇMİŞİ -->
 <div id="watchSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="İzleme geçmişi">
@@ -348,10 +355,10 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=350"></script>
-<script src="radios-data.js?v=350"></script>
-<script src="app.js?v=325" defer></script>
-<script src="design.js?v=19" defer></script>
+<script src="channels-data.js?v=400"></script>
+<script src="radios-data.js?v=400"></script>
+<script src="app.js?v=400" defer></script>
+<script src="design.js?v=400" defer></script>
 <script>
 /* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
 setTimeout(function(){
