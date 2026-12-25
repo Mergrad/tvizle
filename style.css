@@ -545,10 +545,73 @@ body.sort-mode .ch-card:active{cursor:grabbing}
 #btnSortMode.active-sort{background:rgba(245,179,1,.18);border-color:rgba(245,179,1,.55);color:var(--amber)}
 .mini-slot .ms-logo-fallback{width:34px;height:34px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#111}
 
+/* Stable studio layout and always-visible player actions. */
+.studio-top-tools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.studio-top-tools .layout-seg{display:flex;align-items:center;gap:3px;margin:0;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.studio-top-tools .layout-seg button{min-width:30px;width:30px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:7px}
+.studio-top-tools .layout-seg .studio-layout-label{display:none}
+.studio-top-icon{width:40px;height:40px;flex:0 0 40px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);cursor:pointer}
+.studio-top-icon .ic{width:19px;height:19px}
+.studio-top-icon:hover,.studio-top-icon.is-active{background:rgba(229,9,20,.16);border-color:rgba(229,9,20,.55);color:#fff}
+#btnFullscreenAll{display:inline-flex}
+.topbar #btnMuteAll,.topbar #btnCloseAll{width:40px;height:40px;min-width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.topbar #btnMuteAll .ic,.topbar #btnCloseAll .ic{width:19px;height:19px}
+.design-management{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.design-management .list-tools-content,.design-management .list-tools-actions{display:contents}
+.design-management .list-tool-action{width:38px;height:38px;min-width:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px}
+.design-management .list-tool-action .ic{width:18px;height:18px}
+.design-management .studio-hidden-tab{display:flex}
+.design-management .studio-hidden-tab .stage-cat{width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.design-management .sort-wrap{order:0;flex:0 1 135px;min-width:100px}
+.design-management #btnWatchLog{order:1}
+.design-management #btnNewGroup,.panel-head #btnNewGroup,.panel-head #btnPresets{width:38px;height:38px;min-width:38px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.panel-head #btnNewGroup{margin-left:auto}
+.panel-head .studio-panel-title{margin-right:auto}
+.design-management #btnGrouped{font-size:0;gap:3px}
+.design-management #btnGrouped .grouped-count{font-size:11px}
+.studio-play{width:42px;min-width:42px;flex:0 0 42px;justify-content:center}
+.tile .playbtn{width:42px;min-width:42px;flex:0 0 42px}
+.tile-top .speed-btn{order:2}
+.tile-top [data-act="close"]{order:3}
+.tile-top [data-act="full"]{order:4}
+.tile-top .tile-titlewrap{order:0}
+.tile-top .tile-logo{order:0}
+.tile-top .drag-handle,.tile-top .fav,.tile-top [data-act="prev"],.tile-top [data-act="next"]{display:none!important}
+.tile.overlay-managed:not(.overlay-visible) .tile-top,.tile.overlay-managed:not(.overlay-visible) .tile-bottom,.tile.overlay-managed:not(.overlay-visible) .tile-topleft,.tile.overlay-managed:not(.overlay-visible) .tile-progress{opacity:0!important;pointer-events:none!important}
+.tile.overlay-managed.overlay-visible .tile-top,.tile.overlay-managed.overlay-visible .tile-bottom,.tile.overlay-managed.overlay-visible .tile-topleft,.tile.overlay-managed.overlay-visible .tile-progress{opacity:1!important;pointer-events:auto!important}
+.tile-progress{left:0;right:0;transform:none;width:auto;height:28px;bottom:50px;border-radius:0;background:linear-gradient(0deg,rgba(0,0,0,.58),transparent)}
+.tile-progress .tp-track,.tile-progress .tp-fill{bottom:8px;height:8px;border-radius:0}
+.tile-progress .tp-time,.tile-progress .tp-elapsed,.tile-progress .tp-total{position:absolute;bottom:19px;font-size:10px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;white-space:nowrap}
+.tile-progress .tp-time{display:none}
+.tile-progress .tp-elapsed{left:10px}
+.tile-progress .tp-total{right:10px}
+.bg-radio-mark{display:inline-flex;align-items:center;justify-content:center;color:#f5b301;flex:0 0 26px}
+.bg-radio-mark .ic{width:20px;height:20px}
+.stage.stage-theater{position:fixed;inset:0;z-index:10000;width:100vw;height:100dvh;padding:0;margin:0;display:grid;background:#000;border-radius:0}
+.stage.stage-theater .tile{border-radius:0}
+.pin-selector .pin-sel{font-size:0}
+.pin-selector .pin-sel::after{content:'G' attr(data-pingroup);font-size:12px}
+@media(max-width:760px){
+  .studio-top-tools{gap:4px}
+  .studio-top-icon,.topbar #btnMuteAll,.topbar #btnCloseAll{width:36px;height:36px;min-width:36px;flex-basis:36px}
+  .studio-top-icon .ic,.topbar #btnMuteAll .ic,.topbar #btnCloseAll .ic{width:17px;height:17px}
+  .topbar{flex-wrap:wrap}
+  .studio-management{max-width:100%}
+  .design-management{gap:5px}
+  .design-management .sort-wrap{flex:1 1 100%;order:-1}
+  .tile-progress{bottom:48px}
+}
+
+.card-slot-tags{position:absolute;left:4px;right:4px;bottom:32px;z-index:9;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px;background:rgba(12,12,15,.96);border:1px solid #38383f;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.card-slot-tags[hidden]{display:none}
+.card-slot-tag{min-width:0;min-height:24px;padding:2px 4px;border:1px solid #34343b;border-radius:6px;background:#202027;color:#d7d7dc;font-family:inherit;font-size:9px;font-weight:800;line-height:1.1;cursor:pointer}
+.card-slot-tag.active{background:rgba(229,9,20,.28);border-color:var(--red);color:#fff}
+.card-slot-tag:hover{border-color:var(--amber);color:#fff}
+
 .mini-diagram.d3{grid-template-columns:1.6fr 1fr;grid-template-rows:1fr 1fr}
 .mini-diagram.d3 i:first-child{grid-row:span 2}
 .pin-area{position:sticky;top:-10px;z-index:6;display:flex;gap:6px;align-items:stretch;background:var(--panel);padding:8px 0;margin:-2px 0 10px}
-.pin-groups{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;min-width:0}
+.pin-groups{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
 .pin-group{display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0;border:1px solid #222228;border-radius:10px;padding:5px}
 .pin-group.active{border-color:rgba(229,9,20,.55)}
 .pin-selector{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
@@ -557,6 +620,7 @@ body.sort-mode .ch-card:active{cursor:grabbing}
 .pin-mini{padding:5px 3px}
 .pin-mini img,.pin-mini .ms-logo-fallback{width:26px;height:26px;font-size:9px}
 .pin-mini .ms-name{font-size:8.5px}
+@media(max-width:640px){.pin-groups{grid-template-columns:repeat(2,minmax(0,1fr))}.pin-group{gap:3px;padding:3px}}
 .play-pinned{width:34px;flex:1;min-height:30px;height:auto}
 .stats-bar span{background:rgba(59,130,246,.16);border:1px solid rgba(59,130,246,.4);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .stats-bar span:nth-child(2){background:rgba(229,9,20,.15);border-color:rgba(229,9,20,.45)}
