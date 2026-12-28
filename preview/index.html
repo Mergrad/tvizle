@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sürüm arşivi · Tvizle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0d13;color:#f7f7fc;font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:1220px;margin:auto;padding:0 4%}
+header,nav,footer,.meta,.tabs{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:74px;border-bottom:1px solid #252935}
+a{color:inherit;text-decoration:none}
+.logo{font-weight:950;letter-spacing:-1px;font-size:22px}
+.logo span,footer a:last-child{color:#ff726b}
+header>a:last-child{font-weight:600;font-size:14px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.045em;margin:46px 0 12px}
+p,time,footer a:first-child,#count{color:#abb1c3}
+p{margin:0 0 28px}
+nav{flex-wrap:wrap;margin-bottom:22px}
+.tabs{gap:4px;background:#171a24;padding:4px;border-radius:13px}
+input,button{color:inherit;font:inherit;font-size:14px;border:0;border-radius:10px}
+button{cursor:pointer;background:none;padding:9px 15px;color:#bec2d1}
+button[aria-pressed=true]{background:#35394a;color:white}
+input{background:#141720;border:1px solid #303441;padding:12px 14px;width:265px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:20px;padding:8px 0 60px}
+article{border:1px solid #2c303e;background:#161923;border-radius:18px;overflow:hidden;max-width:540px;position:relative}
+article:hover,article:focus-within{border-color:#ff726b}
+img{display:block;width:100%;aspect-ratio:16/9;background:#202431;object-fit:cover}
+.meta,footer,h2{margin:16px 18px}
+.meta{color:#ff938c;font-size:14px}
+time,footer{font-size:13px}
+h2{font-size:19px;line-height:1.3;letter-spacing:-.02em;min-height:2.6em;margin-top:0}
+footer{border-top:1px solid #2c303e;padding-top:14px}
+footer a:first-child{position:relative;z-index:1;font-family:monospace}
+footer a:hover,header a:hover{text-decoration:underline}
+footer a:last-child{font-weight:700;font-size:14px}
+footer a:last-child:after{content:"";position:absolute;inset:0}
+@media(max-width:680px){input,.tabs{width:100%}button{flex:1;padding:9px 4px}h1{margin-top:30px}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="../">TV<span>İZLE</span></a><a href="../">Canlı siteye git ↗</a></header>
+<main>
+<h1>Sürüm arşivi</h1>
+<p>Bir sürümü yeni sekmede açıp dene. Favorilerin ve ayarların her sürümde ayrı tutulur.</p>
+<nav><div class="tabs"><button data-filter="all" aria-pressed="true">Tümü</button><button data-filter="main">Ana dal</button><button data-filter="branch">Diğer dallar</button></div>
+<input type="search" placeholder="Sürüm veya özellik ara" aria-label="Sürüm veya özellik ara"></nav>
+<div id="count" role="status"></div>
+<section id="grid"></section>
+</main>
+<script src="versions.js"></script>
+<script>
+const titles={
+v28:'Çoklu ekran ve G/E etiketleri',v27:'Ekran seçimi ve sabitleme sekmeleri',v26:'Radyo grupları ve çoklu tam ekran',v25:'Grup seçici ve tek satır kontroller',
+v23:'Dokunarak kanal sabitleme',v22:'Kenarlara yayılan ekranlar',v21:'Otomatik oynatma',v20:'Kanal ve radyo taraması',v19:'Üst çubukta gruplar',v18:'Üç grup ve dört ekran',v17:'Grup içi sıralama ve sabitleme','v16.1':'Kanal yükleme düzeltmesi',v16:'Ekran düzeni değişiklikleri',v15:'Yeni ilerleme çubuğu',v14:'Grup sıralama ve ekran kontrolleri',v13:'Masaüstü modu ve tam ekran',v12:'Mobil görünüm düzeltmeleri',v11:'Ekran şeridi ve otomatik yerleşim',v10:'İzleme geçmişi ve sahneler',v9:'Çift dokunuşla tam ekran',v8:'Çoklu ekran ve özel gruplar'};
+const search=document.querySelector('input'),grid=document.querySelector('#grid');
+const normalize=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+let filter='all';
+function render(){
+  grid.replaceChildren();
+  for(const v of versions){
+    const title=titles[v.slug]||v.title;
+    if(filter!=='all'&&v.group!==filter) continue;
+    if(!normalize([v.slug,v.title,title,v.sha].join(' ')).includes(normalize(search.value.trim()))) continue;
+    const card=document.createElement('article');
+    card.innerHTML='<img alt="" loading="lazy"><div class="meta"><strong></strong><time></time></div><h2></h2><footer><a target="_blank" rel="noopener"></a><a target="_blank" rel="noopener">Önizle ↗</a></footer>';
+    const img=card.querySelector('img');
+    img.onerror=()=>img.remove();
+    img.src='shots/'+v.slug+'.webp';
+    card.querySelector('strong').textContent=v.slug;
+    card.querySelector('time').textContent=new Date(v.date+'T12:00').toLocaleDateString('tr',{dateStyle:'medium'});
+    card.querySelector('h2').textContent=title;
+    if(['v15','v16','v19'].includes(v.slug)||v.sha.startsWith('7ebb62b')){
+      card.querySelector('h2').insertAdjacentHTML('afterend','<small style="display:block;margin:0 18px;color:#efcb82">Önizlemede açılış hatası düzeltildi</small>');
+    }
+    const [source,open]=card.querySelectorAll('a');
+    source.textContent=v.sha.slice(0,7);
+    source.href='https://github.com/Mergrad/tvizle/commit/'+v.sha;
+    open.href=v.slug+'/';
+    open.setAttribute('aria-label',v.slug+' sürümünü önizle');
+    grid.append(card);
+  }
+  document.querySelector('#count').textContent=grid.childElementCount?grid.childElementCount+' önizleme':'Eşleşme bulunamadı. Başka bir sürüm veya özellik ara.';
+}
+search.oninput=render;
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+  filter=b.dataset.filter;
+  for(const el of document.querySelectorAll('button'))el.setAttribute('aria-pressed',el===b);
+  render();
+};
+render();
+</script>
+</body></html>
