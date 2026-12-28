@@ -559,41 +559,41 @@ function visibleSlotsFor(l){
 }
 function tileHTML(i){
   return '<video playsinline preload="none"></video>' +
-  '<div class="tile-empty"><div class="te-logo">TV</div><div class="te-name">Kanal se?ilmedi</div><div class="te-sub">Listeden veya ?zgaradan kanal se?in</div><button class="te-play" data-act="play" aria-label="Oynat">' + svgIcon('play') + '</button></div>' +
+  '<div class="tile-empty"><div class="te-logo">TV</div><div class="te-name">Kanal seçilmedi</div><div class="te-sub">Listeden kanal seçin</div><button class="te-play" data-act="play" aria-label="Oynat">' + svgIcon('play') + '</button></div>' +
   '<div class="tile-buffer hidden"><span class="spinner"></span></div>' +
-  '<div class="tile-error hidden"><div class="te-t">??</div><p class="te-msg">Yay?n a??lamad?.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
+  '<div class="tile-error hidden"><div class="te-t">??</div><p class="te-msg">Yayın açılamadı.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
   '<div class="tile-seekhint"></div>' +
   '<div class="tile-controls tile-top">' +
     '<div class="tile-top-left">' +
       '<span class="tile-slot-tag">E' + (i + 1) + '</span>' +
-      
+
       '<div class="tile-logo logo-box hidden"></div><div class="tile-titlewrap"><div class="tile-name">-</div><div class="tile-sub"></div></div>' +
     '</div>' +
     '<div class="tile-top-right ctl-view">' +
-      '<button class="tile-btn drag-handle" data-act="drag" title="S?r?kleyerek ekranlar? de?i?tir" aria-label="Ekran? s?r?kle">' + svgIcon('move') + '</button>' +
+      '<button class="tile-btn drag-handle" data-act="drag" title="Sürükleyerek ekranları değiştir" aria-label="Ekranı sürükle">' + svgIcon('move') + '</button>' +
       '<button class="tile-btn" data-act="full" aria-label="Tam ekran" title="Tam ekran">' + svgIcon('full') + '</button>' +
-      '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma h?z?" aria-label="Oynatma h?z?"><span class="speed-label">1x</span></button>' +
-      '<button class="tile-btn" data-act="close" title="Ekran? bo?alt" aria-label="Ekran? bo?alt">' + svgIcon('close') + '</button>' +
+      '<button class="tile-btn speed-btn" data-act="speed" title="Oynatma hızı" aria-label="Oynatma hızı"><span class="speed-label">1x</span></button>' +
+      '<button class="tile-btn" data-act="close" title="Ekranı boşalt" aria-label="Ekranı boşalt">' + svgIcon('close') + '</button>' +
     '</div>' +
   '</div>' +
   '<div class="tile-float tile-bottom-left ctl-group ctl-audio">' +
-    '<button class="tile-btn mute" data-act="mute" aria-label="Sesi a?/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
+    '<button class="tile-btn mute" data-act="mute" aria-label="Sesi aç/kapat"><span class="mute-ic">' + svgIcon('mute') + '</span></button>' +
     '<input class="vol" type="range" min="0" max="1" step="0.05" value="0.4" aria-label="Ekran sesi">' +
   '</div>' +
   '<div class="tile-float tile-bottom-right ctl-group ctl-play">' +
-    '<button class="tile-btn" data-act="prev" aria-label="?nceki kanal">' + svgIcon('chev-l') + '</button>' +
+    '<button class="tile-btn" data-act="prev" aria-label="Önceki kanal">' + svgIcon('chev-l') + '</button>' +
     '<button class="tile-btn playbtn" data-act="play" aria-label="Oynat / Duraklat"><span class="play-ic">' + svgIcon('play') + '</span></button>' +
     '<button class="tile-btn" data-act="next" aria-label="Sonraki kanal">' + svgIcon('chev-r') + '</button>' +
     '<button class="tile-btn qual hidden" data-act="quality" aria-label="Kalite">' + svgIcon('sliders') + ' <span class="q-label">Otomatik</span></button>' +
-    '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim i?inde resim">' + svgIcon('pip') + '</button>' +
+    '<button class="tile-btn pipbtn hidden" data-act="pip" aria-label="Resim içinde resim">' + svgIcon('pip') + '</button>' +
     '<button class="tile-btn fav hidden-ctl" data-act="fav" title="Favori" aria-label="Favori" tabindex="-1">?</button>' +
   '</div>' +
-  '<div class="tile-progress" title="?leri/geri sar">' +
+  '<div class="tile-progress" title="İleri/geri sar">' +
     '<div class="tp-time">00:00</div>' +
     '<div class="tp-bar"><div class="tp-track"></div><div class="tp-fill"></div></div>' +
   '<div class="tp-end">--:--</div>' +
   '</div>' +
-  '<div class="quality-menu hidden"><div class="qm-head">Yay?n Kalitesi</div><div class="qm-list"></div></div>';
+  '<div class="quality-menu hidden"><div class="qm-head">Yayın Kalitesi</div><div class="qm-list"></div></div>';
 }
 function createTiles(){
   stageEl.innerHTML = '';
@@ -707,25 +707,26 @@ function createTiles(){
       handleTileAction(slot, actBtn.dataset.act);
       return;
     }
-    if (e.target.closest('input,.quality-menu')) return;
+    if (e.target.closest('input,.quality-menu,.tile-progress,.fs-channel-strip')) return;
     if (Date.now() < suppressClickUntil) return;
     if (e.detail >= 2){ selectSlot(slot.idx); dblTapAction(slot, e.clientX); return; }
-    selectSlot(slot.idx);
-    pokeUI();
+    if (slot.idx !== activeSlot) selectSlot(slot.idx);
+    stageEl.dispatchEvent(new CustomEvent('striprequest',{detail:slot.idx}));
     if (!slot.item) toast('Önce bir kanal seçin');
   });
 }
-/* ---- kontrolleri 1 sn sonra gizle ---- */
+/* Tüm ekranların ortak gizlenme süresi */
 let uiTimer = null;
 function pokeUI(){
   stageEl.classList.add('ui-on');
   clearTimeout(uiTimer);
-  uiTimer = setTimeout(() => stageEl.classList.remove('ui-on'), 3000);
+  uiTimer = setTimeout(() => {
+    stageEl.classList.remove('ui-on');
+    stageEl.dispatchEvent(new Event('overlayhide'));
+  },3000);
 }
-stageEl.addEventListener('pointermove', () => pokeUI());
-stageEl.addEventListener('pointerdown', () => pokeUI(), { passive: true });
-stageEl.addEventListener('touchstart', () => pokeUI(), { passive: true });
-document.addEventListener('pointermove', e => { if (e.target.closest && e.target.closest('#stage')) pokeUI(); }, { passive: true });
+stageEl.addEventListener('pointermove', e=>{if(e.pointerType==='mouse' && !e.target.closest('.fs-channel-strip')) pokeUI()});
+stageEl.addEventListener('pointerdown', e=>{if(e.target.closest('button,input,.tile-progress')) pokeUI()});
 /* mobilde çift dokunma -> tam ekran (click detail'ına güvenmeden) */
 let suppressClickUntil = 0;
 let lastTap = { t: 0, slot: -1 };
@@ -733,7 +734,7 @@ stageEl.addEventListener('pointerup', e => {
   if (e.pointerType !== 'touch') return;
   const tile = e.target.closest('.tile');
   if (!tile || e.target.closest('button,input,.quality-menu')) return;
-  if (tile.classList.contains('overlay-managed')) return;
+  if (e.target.closest('.tile-progress,.fs-channel-strip')) return;
   const idx = Number(tile.dataset.slot);
   const now = Date.now();
   if (lastTap.slot === idx && now - lastTap.t < 350){
@@ -855,7 +856,7 @@ stageEl.addEventListener('pointerdown', e => {
 
 function handleTileAction(slot, act){
   if (act === 'drag') return;
-  selectSlot(slot.idx);
+  if(slot.idx!==activeSlot) selectSlot(slot.idx);
   if (act === 'play') toggleSlotPlay(slot);
   else if (act === 'mute') setSlotMuted(slot, !slot.muted, true);
   else if (act === 'fav'){ if (slot.item) toggleFav(slot.item); }
@@ -1115,7 +1116,7 @@ function loadTvItem(ch){
   const existing = slots.find(s => vis.includes(s.idx) && s.item && s.item.url === ch.url);
   if (existing){
     selectSlot(existing.idx);
-    if (!existing.playing) toggleSlotPlay(existing);
+    if (!existing.started || existing.video.paused) toggleSlotPlay(existing);
     return;
   }
   let slot = slots[activeSlot];
@@ -1203,7 +1204,7 @@ function toggleTileFullscreen(slot){
     document.dispatchEvent(new Event('tiletheaterchange'));
   };
   if (theater){ closeTheater(); return; }
-  if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  if ((document.fullscreenElement || document.webkitFullscreenElement) === slot.el){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
   const openTheater = () => {
     slot.el.classList.add('tile-theater');
     document.body.classList.add('has-tile-theater');
@@ -1221,6 +1222,7 @@ function updateStageFullBtn(){ const b = $('#btnStageFull'); if (b) b.classList.
 function toggleStageFullscreen(){
   if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
   if (stageEl.classList.contains('stage-fake-full')){ stageEl.classList.remove('stage-fake-full'); pokeUI(); return; }
+  if(layout==='1'){toggleTileFullscreen(slots[activeSlot]);return}
   const goFake = () => { stageEl.classList.add('stage-fake-full'); pokeUI(); };
   if (stageEl.requestFullscreen){
     try { const p = stageEl.requestFullscreen(); if (p && p.catch) p.catch(goFake); }
@@ -1468,13 +1470,13 @@ function setBgCollapsed(c){
   const bar = $('#bgBar'); if (!bar) return;
   // Radyo sekmesinde cubuk her zaman gorunur; TV sekmesinde gizlenebilir
   if (media === 'radio') { bar.classList.remove('hidden'); bgCollapsed = false; updateBgShow(); return; }
-  bar.classList.toggle('hidden', !!c);
+  bar.classList.toggle('hidden', !!c || !bg.item);
   updateBgShow();
 }
 function placeBgBar(){
   const bar = $('#bgBar'); if (!bar) return;
   if (media === 'radio'){ const rs = $('#radioStage'); if (rs) rs.after(bar); }
-  else { const anchor = $('.studio-quick') || $('.design-guide-bar') || $('#stage'); if (anchor) anchor.after(bar); }
+  else { const anchor = $('.studio-heading') || $('#stage'); anchor.after(bar); bar.classList.toggle('hidden',bgCollapsed || !bg.item); }
   if (media === 'radio') { bar.classList.remove('hidden'); bgCollapsed = false; }
 }
 function stepRadio(dir){
@@ -1556,8 +1558,7 @@ function stopRadio(){
   $('#bgName').textContent = 'Radyo';
   const lg = $('#bgLogo'); if (lg){ lg.innerHTML=''; lg.textContent='R'; }
   $('#bgDot').style.background = '';
-  // TV sekmesinde cubuk gorunur kalsin (kullanici isterse gizler)
-  if (media === 'radio') setBgCollapsed(false); else setBgCollapsed(false);
+  setBgCollapsed(false);
   updateRadioStage();
   refreshInuse(); updateBgUI(); updateWakeLock();
 }
@@ -1889,7 +1890,20 @@ function makeCard(ch){
     b.onclick = e => { e.stopPropagation(); sendCardToScreen(ch, ei); };
     tags.appendChild(b);
   }
-  card.appendChild(tags);
+  const toggle=document.createElement('button');
+  toggle.className='assign-toggle';
+  toggle.textContent='+';
+  toggle.title='Grup ve ekran seç';
+  toggle.setAttribute('aria-label',ch.name+' grup ve ekran seçimi');
+  toggle.setAttribute('aria-expanded','false');
+  tags.hidden=true;
+  toggle.onclick=e=>{
+    e.stopPropagation();
+    tags.hidden=!tags.hidden;
+    toggle.setAttribute('aria-expanded',String(!tags.hidden));
+    toggle.textContent=tags.hidden?'+':'−';
+  };
+  card.append(toggle,tags);
   const watchEl = document.createElement('div');
   watchEl.className = 'card-watch' + (watchSecOf(ch) > 0 ? '' : ' hidden');
   watchEl.dataset.url = ch.url; watchEl.dataset.media = ch.media;

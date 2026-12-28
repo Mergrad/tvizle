@@ -66,8 +66,8 @@
   const presetsBtn = q('#btnPresets');
   if (presetsBtn){
     presetsBtn.classList.add('mini-btn');
-    presetsBtn.title='Kay?tl? sahneler';
-    presetsBtn.setAttribute('aria-label','Kay?tl? sahneler');
+    presetsBtn.title='Kayıtlı sahneler';
+    presetsBtn.setAttribute('aria-label',presetsBtn.title);
     const placePresets = () => { presetsBtn.classList.add('list-tool-action'); const actions = q('.list-tools-actions'); const ng = q('#btnNewGroup'); if (actions && ng && ng.parentElement === actions) actions.insertBefore(presetsBtn, ng); else if (actions) actions.append(presetsBtn); else { const mg = q('.design-management'); if (mg) mg.append(presetsBtn); else guideBar.insertBefore(presetsBtn, q('#btnGuideStage')); } }; // sahneler simgesi grup olustur'un hemen yaninda
     placePresets(); setTimeout(placePresets, 0);
   }
@@ -299,15 +299,7 @@
   heading.appendChild(quick); heading.appendChild(epg); // hizli erisim + program bilgisi ayni satirda
   let quickKey = '';
   const updateQuick = () => {
-    const favU = (typeof favSet === 'function') ? favSet('tv') : new Set();
-    const byUrlQ = new Map(channels.map(c => [c.url, c]));
-    const seenQ = new Set(); const pickedQ = [];
-    const pushQ = c => { if (c && !seenQ.has(c.url) && !hiddenSet('tv').has(c.url)){ seenQ.add(c.url); pickedQ.push(c); } };
-    channels.forEach(c => { if (favU.has(c.url)) pushQ(c); });
-    (typeof recentArr === 'function' ? recentArr() : []).forEach(u => pushQ(byUrlQ.get(u)));
-    channels.forEach(c => { if (pickedQ.length < 14) pushQ(c); });
-    const qv = ((document.querySelector('#quickSearch') || {}).value || '').toLocaleLowerCase('tr-TR').trim();
-    const items = (qv ? pickedQ.filter(c => c.name.toLocaleLowerCase('tr-TR').includes(qv)) : pickedQ).slice(0, 14);
+    const items = quickChannels();
     const key = items.map(ch => ch.url).join('|');
     if (key !== quickKey) {
       quickKey = key;
@@ -339,6 +331,7 @@
     rail.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.url === current));
     quick.hidden = !items.length;
   };
+  new MutationObserver(updateQuick).observe(q('#catFavCount'), {childList:true});
   new MutationObserver(updateQuick).observe(q('#tvCount'), {childList:true, subtree:true});
   new MutationObserver(updateQuick).observe(q('#statSlotName'), {childList:true, subtree:true});
   updateQuick();
@@ -478,67 +471,76 @@
   menu.append(content);
 })();
 
-/* Channel strip for element fullscreen. */
-(() => {
-  let strip = null, owner = null;
-  function hide(force = false) {
-    if (!strip || !force && (strip.classList.contains('is-dragging') || strip.contains(document.activeElement) && document.activeElement.matches(':focus-visible'))) return;
-    strip.classList.remove('is-open');
-    strip.inert = true;
-    owner.classList.remove('channel-strip-open');
+/* V2: one channel rail follows the current fullscreen owner. */
+function quickChannels(){
+  const available=channels.filter(c=>!hiddenSet('tv').has(c.url));
+  const lookup=new Map(available.map(c=>[c.url,c]));
+  return [...new Set([...available.filter(c=>favSet('tv').has(c.url)),...recentArr('tv').map(u=>lookup.get(u)).filter(Boolean),...available])].slice(0,14);
+}
+(()=>{
+  const q=s=>document.querySelector(s),stage=q('#stage');
+  const button=(label,html,action)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.title=label; b.setAttribute('aria-label',label);
+    b.innerHTML=html; b.onclick=action; return b;
+  };
+  const panel=q('#gridPanel'),head=q('.panel-head');
+  head.after(q('.search'));
+  panel.insertBefore(q('#pinArea'),q('#tileGrid'));
+  q('.topbar-stage-actions')?.remove();
+  q('.design-management').open=true;
+  q('.design-management summary').hidden=true;
+  const heading=q('.studio-heading');
+  const epg=q('.studio-epg'), epgHead=document.createElement('div');
+  epgHead.className='v2-heading';
+  epgHead.innerHTML='<h3>Program bilgisi</h3>';
+  epgHead.append(q('#btnGuideStage'));epg.prepend(epgHead);
+  q('.design-guide-bar').remove();
+  q('.stage-toolbar').hidden=true;
+  q('#quickSearch').remove();
+  const quick=q('.studio-quick-rail');
+  for(const dir of [-1,1])q('.studio-quick-head').append(button(dir<0?'Öncekiler':'Sonrakiler',svgIcon(dir<0?'chev-l':'chev-r'),()=>quick.scrollBy({left:dir*quick.clientWidth*.8,behavior:'smooth'})));
+  const deck=document.createElement('div');
+  deck.className='v2-deck';
+  const current=()=>slots[activeSlot];
+  const play=button('Oynat / Duraklat',svgIcon('play'),()=>toggleSlotPlay(current()));
+  const status=document.createElement('strong');
+  const mute=button('Sesi aç/kapat',svgIcon('volume'),()=>{const s=current();if(!s.volume){s.video.volume=s.volume=.4;setSlotMuted(s,false)}else setSlotMuted(s,!s.muted);sync()});
+  const volume=document.createElement('input');
+  volume.type='range';volume.min=0;volume.max=1;volume.step=.05;volume.setAttribute('aria-label','Ses düzeyi');
+  volume.oninput=()=>{const s=current();s.video.volume=s.volume=Number(volume.value);setSlotMuted(s,!s.volume);store.set('tv_vol',volume.value);sync()};
+  const open=button('Kanalları göster',svgIcon('layers'),()=>toggle(activeSlot));
+  deck.append(play,status,open,mute,volume,button('Tam ekran',svgIcon('full'),()=>toggleTileFullscreen(current())));
+  stage.after(deck,heading);
+  const exit=button('Tam ekrandan çık',svgIcon('full'),toggleStageFullscreen);
+  exit.className='exit-stage';
+  stage.append(exit);
+  function sync(){
+    const s=current();
+    if(!s)return;
+    status.textContent='E'+(s.idx+1)+' · '+(s.item?.name||'Kanal seç');
+    play.innerHTML=svgIcon(s.playing?'pause':'play');
+    mute.innerHTML=svgIcon(s.muted||!s.volume?'mute':'volume');
+    volume.value=s.muted?0:s.volume;
   }
-  function reveal() {
-    if (!strip) return;
-    strip.inert = false;
-    strip.classList.add('is-open');
-    owner.classList.add('channel-strip-open');
-    owner.dispatchEvent(new Event('playeroverlayrequest'));
+  window.syncDeckControls=sync;
+  for(const s of slots){
+    ['playing','pause','volumechange','emptied'].forEach(type=>s.video.addEventListener(type,sync));
   }
-  function overlayChanged(e) {
-    if (e.detail) {
-      strip.inert = false;
-      strip.classList.add('is-open');
-      owner.classList.add('channel-strip-open');
-    } else hide(true);
-  }
-  function keys(e) {
-    if (!strip) return;
-    if (!strip.classList.contains('is-open') && ['ArrowUp','ArrowDown'].includes(e.key)) {
-      e.preventDefault(); e.stopImmediatePropagation(); reveal();
-      (strip.querySelector('.is-current') || strip.querySelector('button'))?.focus();
-      return;
-    }
-    if (!strip.contains(document.activeElement) || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
-    const buttons = [...strip.querySelectorAll('button')];
-    const index = buttons.indexOf(document.activeElement);
-    if (index < 0) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    const direction = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
-    buttons[(index + direction + buttons.length) % buttons.length]?.focus();
-    reveal();
-  }
-  function end() {
-    if (owner) {
-      owner.removeEventListener('playeroverlaychange', overlayChanged);
-      owner.classList.remove('channel-strip-open');
-    }
-    document.removeEventListener('keydown', keys, true);
-    strip?.remove();
-    strip = null; owner = null;
-  }
-  function sync() {
-    const el = document.fullscreenElement || document.webkitFullscreenElement || document.querySelector('.tile-theater');
-    if (el === owner) return;
-    end();
-    const slot = slots.find(s => s.el === el);
-    if (!slot) return;
-    owner = el;
-    strip = document.createElement('nav');
-    strip.className = 'fs-channel-strip';
-    strip.setAttribute('aria-label','Tam ekran kanalları');
-    const rail = document.createElement('div');
-    rail.className = 'fs-channel-rail';
-    rail.addEventListener('wheel', e => {
+  new MutationObserver(sync).observe(q('#statSlotName'),{childList:true});
+  sync();
+  const strip=document.createElement('nav'),rail=document.createElement('div');
+  strip.className='fs-channel-strip';strip.setAttribute('aria-label','Kanal şeridi');
+  rail.className='fs-channel-rail';
+  let target=0,all=false;
+  const hide=()=>{
+    strip.classList.remove('is-open');strip.inert=true;
+    open.setAttribute('aria-expanded','false');
+    stage.classList.remove('ui-on');
+    for(const s of slots){s.qualMenu.classList.add('hidden');s.qualBtn.setAttribute('aria-expanded','false')}
+  };
+  function reveal(){pokeUI();strip.inert=false;strip.classList.add('is-open');open.setAttribute('aria-expanded','true')}
+      rail.addEventListener('wheel', e => {
       if (!e.deltaY || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
       if (rail.scrollWidth <= rail.clientWidth) return;
       e.preventDefault();
@@ -579,164 +581,76 @@
         suppressDragClick = false; e.preventDefault(); e.stopImmediatePropagation();
       }
     }, true);
-    strip.append(rail);
-    const list = channels.filter(c => !hiddenSet('tv').has(c.url));
-    list.forEach(c => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'fs-channel-tile';
-      b.classList.toggle('is-current', slot.item?.url === c.url);
-      b.setAttribute('aria-label', c.name);
-      const logo = document.createElement('span');
-      logo.className = 'fs-channel-icon'; logo.textContent = initials(c.name);
-      if (c.logo) {
-        const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
-        img.onload = () => { if (logo.contains(img) && img.naturalWidth >= 8) logo.firstChild?.remove(); };
-        img.onerror = () => img.remove(); logo.append(img); img.src = (c.logo || '').replace(/^http:\/\//i, 'https://');
-      }
-      const name = document.createElement('span');
-      name.className = 'fs-channel-name'; name.textContent = c.name;
-      b.append(logo, name);
-      b.onclick = () => {
-        if (slot.locked) { toast('Bu ekran kilitli'); return; }
-        if (slot.item?.url !== c.url) { selectSlot(slot.idx); setSlotItem(slot,c,true); }
-        rail.querySelectorAll('.fs-channel-tile').forEach(x => x.classList.toggle('is-current', x === b));
-        reveal();
-      };
-      rail.append(b);
-    });
-    owner.append(strip);
-    ['click','dblclick','pointerdown','pointerup','pointermove','wheel'].forEach(type =>
-      strip.addEventListener(type, e => { e.stopPropagation(); reveal(); }, {passive:true}));
-    strip.addEventListener('scroll', reveal, true);
-    strip.addEventListener('focusin', reveal);
-    strip.addEventListener('focusout', reveal);
-    owner.addEventListener('playeroverlaychange', overlayChanged);
-    document.addEventListener('keydown', keys, true);
+
+  const tabs=document.createElement('div');
+  tabs.className='rail-tabs';
+  const quickTab=button('Hızlı erişim','Hızlı erişim',()=>{all=false;show(target)});
+  const allTab=button('Tüm kanallar','Tüm kanallar',()=>{all=true;show(target)});
+  tabs.append(quickTab,allTab,button('Şeridi kapat',svgIcon('close'),()=>{hide();pokeUI()}));
+  strip.append(tabs,rail);
+  function show(index){
+    const slot=slots[index];target=index;
+    const host=slot.el.matches(':fullscreen,.tile-theater')?slot.el:stage;
+    if(strip.parentNode!==host)host.append(strip);
+    const list=all?channels.filter(c=>!hiddenSet('tv').has(c.url)):quickChannels();
+    quickTab.setAttribute('aria-pressed',String(!all));allTab.setAttribute('aria-pressed',String(all));
+    rail.replaceChildren(...list.map(c=>{
+      const b=button(c.name,'',()=>{
+        if(slot.locked){toast('Bu ekran kilitli');return}
+        if(activeSlot!==index)selectSlot(index);
+        if(slot.item?.url!==c.url)setSlotItem(slot,c,true);
+        rail.querySelector('.is-current')?.classList.remove('is-current');b.classList.add('is-current');
+        sync();reveal();
+      });
+      b.className='fs-channel-tile';b.classList.toggle('is-current',slot.item?.url===c.url);
+      const name=document.createElement('span');name.className='fs-channel-name';name.textContent=c.name;
+      b.append(logoBoxFor(c,'fs-channel-icon'),name);
+      return b;
+    }));
     reveal();
-    const current = rail.querySelector('.is-current');
-    if (current) rail.scrollLeft = Math.max(0, current.offsetLeft - rail.offsetLeft - 16);
+    const selected=rail.querySelector('.is-current');
+    rail.scrollLeft=selected?selected.offsetLeft-rail.offsetLeft:0;
   }
-  document.addEventListener('fullscreenchange', sync);
-  document.addEventListener('webkitfullscreenchange', sync);
-  document.addEventListener('tiletheaterchange', sync);
-})();
-
-/* Tap-to-toggle controls in landscape and fullscreen. */
-(() => {
-  const stage = document.querySelector('#stage');
-  const landscape = window.matchMedia('(orientation: landscape)');
-  const timers = new WeakMap();
-  const delay = 3000;
-  const interactive = 'button, input, select, summary, a, .quality-menu, .tile-progress, .tile-error, .tile-empty, .fs-channel-strip';
-  const fullscreen = tile => document.fullscreenElement === tile ||
-    document.webkitFullscreenElement === tile || tile.classList.contains('tile-theater');
-  function setVisible(tile, visible) {
-    clearTimeout(timers.get(tile));
-    tile.classList.toggle('overlay-visible', visible);
-    tile.dispatchEvent(new CustomEvent('playeroverlaychange', {detail: visible}));
-    if (visible) timers.set(tile, setTimeout(() => {
-      const focused = tile.querySelector(':focus-visible');
-      const menu = tile.querySelector('.quality-menu:not(.hidden)');
-      if (focused || menu || tile.querySelector('.fs-channel-strip.is-dragging')) {
-        setVisible(tile, true);
-      } else setVisible(tile, false);
-    }, delay));
+  function toggle(i){if(strip.classList.contains('is-open')&&target===i)hide();else show(i)}
+  stage.addEventListener('striprequest',e=>toggle(e.detail));
+  stage.addEventListener('overlayhide',hide);
+  stage.addEventListener('click',e=>{
+    if(e.target.closest('[data-act="quality"]')){hide();pokeUI()}
+  },true);
+  stage.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+  stage.addEventListener('focusin',e=>{if(e.target.closest('.tile-btn,.vol'))pokeUI()});
+  for(const type of ['click','pointerdown','pointerup','pointermove','wheel','focusin']){
+    strip.addEventListener(type,e=>{e.stopPropagation();if(strip.classList.contains('is-open'))pokeUI()});
   }
-  function sync() {
-    stage.querySelectorAll('.tile').forEach(tile => {
-      const touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-      const managed = fullscreen(tile) || touch || tile.classList.contains('is-expanded-tile') ||
-        (landscape.matches && stage.dataset.layout === '1');
-      if (managed === tile.classList.contains('overlay-managed')) return;
-      tile.classList.toggle('overlay-managed', managed);
-      setVisible(tile, managed);
-    });
-  }
-  document.addEventListener('playeroverlayrequest', e => {
-    sync();
-    if (e.target.classList.contains('overlay-managed')) setVisible(e.target, true);
-  }, true);
-  stage.addEventListener('click', e => {
-    const tile = e.target.closest('.tile.overlay-managed');
-    if (!tile || e.target.closest(interactive) || tile.classList.contains('is-empty')) return;
-    if (Date.now() < suppressClickUntil) { e.stopImmediatePropagation(); return; }
-    const slot = slots[Number(tile.dataset.slot)];
-    if (e.detail >= 2 && slot){
-      selectSlot(slot.idx);
-      dblTapAction(slot, e.clientX);
-      e.stopImmediatePropagation();
-      return;
+  rail.addEventListener('scroll',()=>{if(!strip.inert)pokeUI()});
+  strip.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.key==='Escape')hide();
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){
+      e.preventDefault();(e.key==='ArrowRight'?e.target.nextElementSibling:e.target.previousElementSibling)?.focus();
     }
-    selectSlot(Number(tile.dataset.slot));
-    setVisible(tile, !tile.classList.contains('overlay-visible'));
-    e.stopImmediatePropagation();
-  }, true);
-  stage.addEventListener('pointermove', e => {
-    const tile = e.target.closest('.tile.overlay-managed');
-    if (tile && e.pointerType === 'mouse' && tile.classList.contains('overlay-visible')) setVisible(tile, true);
-  }, true);
-  stage.addEventListener('pointerdown', e => {
-    const tile = e.target.closest('.tile.overlay-managed');
-    if (tile && e.target.closest(interactive)) setVisible(tile, true);
-  }, true);
-  stage.addEventListener('focusin', e => {
-    const tile = e.target.closest('.tile.overlay-managed');
-    if (tile) setVisible(tile, true);
   });
-  document.addEventListener('fullscreenchange', sync);
-  document.addEventListener('webkitfullscreenchange', sync);
-  document.addEventListener('tiletheaterchange', sync);
-  document.addEventListener('tileexpandchange', sync);
-  landscape.addEventListener('change', sync);
-  new MutationObserver(sync).observe(stage, {attributes:true, attributeFilter:['data-layout']});
-  sync();
-})();
-
-/* Enlarge a tile within the existing multi-screen layout. */
-(() => {
-  const stage = document.querySelector('#stage');
-  const tiles = [...stage.querySelectorAll('.tile')];
-  let expanded = null;
-  function restore() {
-    if (!expanded) return;
-    expanded.classList.remove('is-expanded-tile');
-    expanded = null;
-    stage.classList.remove('has-expanded-tile');
-    update();
-    document.dispatchEvent(new Event('tileexpandchange'));
-  }
-  function update() {
-    tiles.forEach(tile => {
-      const button = tile.querySelector('.tile-expand');
-      const isExpanded = tile === expanded;
-      button.hidden = stage.dataset.layout === '1' || !!expanded && !isExpanded;
-      button.setAttribute('aria-label', isExpanded ? 'Ekranı küçült' : 'Ekranı büyüt');
-      button.title = isExpanded ? 'Ekranı küçült' : 'Ekranı büyüt';
-      button.setAttribute('aria-pressed', String(isExpanded));
-      button.innerHTML = isExpanded
-        ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="13" height="13" rx="2"/><path d="M8 5V4h12v12h-1"/></svg>'
-        : svgIcon('full');
+  for(const type of ['fullscreenchange','webkitfullscreenchange','tiletheaterchange']){
+    document.addEventListener(type,()=>{
+      const el=document.fullscreenElement||document.webkitFullscreenElement||q('.tile-theater');
+      hide();if(el)show(slots.find(s=>s.el===el)?.idx??activeSlot);
     });
   }
-  tiles.forEach(tile => {
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'tile-expand';
-    (tile.querySelector('.ctl-view') || tile).append(button);
-    button.onclick = e => {
-      e.stopPropagation();
-      if (expanded === tile) { restore(); return; }
-      restore();
-      expanded = tile;
-      tile.classList.add('is-expanded-tile');
-      stage.classList.add('has-expanded-tile');
-      selectSlot(Number(tile.dataset.slot));
-      update();
-      document.dispatchEvent(new Event('tileexpandchange'));
-    };
-  });
-  document.addEventListener('click', e => {
-    if (e.target.closest('.layout-seg button')) restore();
-  }, true);
-  new MutationObserver(() => { restore(); update(); }).observe(stage, {attributes:true, attributeFilter:['data-layout']});
-  update();
+  new MutationObserver(hide).observe(stage,{attributes:true,attributeFilter:['data-layout']});
+  document.querySelectorAll('.media-tab').forEach(b=>b.addEventListener('click',hide));
+})();
+
+// Capture nested panel scrolls as well as document scrolling on small screens.
+(() => {
+  const timers = new WeakMap();
+  document.addEventListener('scroll', event => {
+    const panel = event.target === document ? document.scrollingElement : event.target;
+    if (!(panel instanceof Element)) return;
+    panel.classList.add('scroll-active');
+    clearTimeout(timers.get(panel));
+    timers.set(panel, setTimeout(() => {
+      panel.classList.remove('scroll-active');
+      timers.delete(panel);
+    }, 1100));
+  }, {capture: true, passive: true});
 })();
