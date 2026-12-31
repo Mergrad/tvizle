@@ -2957,7 +2957,7 @@ body.has-tile-theater {overflow:hidden}
             <button data-layout="6focus" title="1 büyük + 5 küçük ekran" aria-label="6 ekran, odaklı düzen"><span class="mini-diagram d6focus"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
             <button data-layout="focus" title="1 büyük + 3 küçük" aria-label="1 büyük 3 küçük"><span class="mini-diagram df"><i></i><i></i><i></i><i></i></span></button>
           </div><button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button><button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button><button id="btnStageFull" class="stage-guide-btn icon-big-btn" title="Çoklu ekranı tam ekran yap" aria-label="Çoklu ekranı tam ekran yap"><svg class="ic"><use href="#i-full"/></svg></button></div>
-      
+
       <button id="btnInstall" class="install-btn hidden"><svg class="ic"><use href="#i-download"/></svg><span>Kur</span></button>
       <button id="btnSettings" class="icon-btn" title="Ayarlar" aria-label="Ayarlar"><svg class="ic"><use href="#i-settings"/></svg></button>
 
@@ -3014,13 +3014,13 @@ body.has-tile-theater {overflow:hidden}
             <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
             <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
             <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
-            
-            
+
+
           </div>
-          
-          
+
+
           <span class="stats-wrap" id="statsWrapRow"><button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
-            
+
             <button id="btnGuideStage" class="stage-guide-btn icon-big-btn" title="Yayın listesi" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg></button>
             <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
               <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
@@ -3052,7 +3052,7 @@ body.has-tile-theater {overflow:hidden}
         <div class="bg-bar hidden" id="bgBar"><span class="bg-radio-ic" aria-hidden="true"><svg class="ic"><use href="#i-radio"/></svg></span>
           <span class="gdot" id="bgDot"></span>
             <span class="bg-status" id="bgStatus"></span>
-          
+
           <button class="tile-btn" id="bgPrev" aria-label="Önceki radyo" title="Önceki radyo"><svg class="ic"><use href="#i-chev-l"/></svg></button><button class="tile-btn" id="bgPlay" aria-label="Oynat / Duraklat"><span id="bgPlayIcon"><svg class="ic"><use href="#i-play"/></svg></span></button><button class="tile-btn" id="bgNext" aria-label="Sonraki radyo" title="Sonraki radyo"><svg class="ic"><use href="#i-chev-r"/></svg></button>
           <button class="tile-btn" id="bgMute" aria-label="Sesi aç/kapat"><svg class="ic"><use href="#i-mute"/></svg></button>
           <input id="bgVol" class="vol" type="range" min="0" max="1" step="0.05" value="0.4" aria-label="Radyo sesi">
@@ -3086,6 +3086,7 @@ body.has-tile-theater {overflow:hidden}
           <div id="pinBody" class="pin-body hidden">
             <div class="pin-groups" id="pinGroups"></div>
           </div>
+
         </div>
         <div class="panel-head">
           <div class="view-seg" role="group" aria-label="Liste görünümü">
@@ -3107,8 +3108,8 @@ body.has-tile-theater {overflow:hidden}
           <button class="mini-btn hidden" id="btnLockHidden" title="Silinen alanını kilitle / aç" aria-label="Silinen alanını kilitle / aç"><svg class="ic"><use href="#i-lock"/></svg><span>Kilitle</span></button>
           <button class="mini-btn icon-only expand-btn hidden" id="btnExpandAll" title="Tüm grupları aç/kapat" aria-label="Tüm grupları aç/kapat"></button>
         </div>
-        
-        
+
+
           <div class="panel-selects-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px;align-items:center">
           <label class="sort-pick" style="display:flex;align-items:center;gap:0;margin:0;flex:1 1 0;min-width:0"><select id="sortSel" aria-label="Sıralama" style="height:34px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;border-radius:9px;padding:0 8px;font-size:12px;max-width:170px">
               <option value="default">Varsayılan</option>
@@ -3823,14 +3824,15 @@ function visibleSlotsFor(l){
 }
 function tileHTML(i){
   return '<video playsinline preload="none"></video>' +
-  '<div class="tile-empty"><div class="te-logo">TV</div><div class="te-name">Kanal seçilmedi</div><div class="te-sub">Listeden veya ızgaradan kanal seçin</div><button class="te-play" data-act="play" aria-label="Oynat">' + svgIcon('play') + '</button></div>' +
+  '<div class="tile-empty"><div class="te-logo">TV</div><div class="te-name">Kanal se?ilmedi</div><div class="te-sub">Listeden veya ?zgaradan kanal se?in</div><button class="te-play" data-act="play" aria-label="Oynat">' + svgIcon('play') + '</button></div>' +
   '<div class="tile-buffer hidden"><span class="spinner"></span></div>' +
   '<div class="tile-error hidden"><div class="te-t">??</div><p class="te-msg">Yayın açılamadı.</p><div class="row center"><button class="btn btn-primary" data-act="retry">' + svgIcon('retry') + ' Tekrar dene</button><button class="btn btn-outline" data-act="next">Sonraki kanal</button></div></div>' +
   '<div class="tile-seekhint"></div>' +
   '<div class="tile-controls tile-top">' +
     '<div class="tile-top-left">' +
       '<span class="tile-slot-tag">E' + (i + 1) + '</span>' +
-      
+      '<span class="live-badge" title="CANLI"><span class="live-dot"></span></span>' +
+
       '<div class="tile-logo logo-box hidden"></div><div class="tile-titlewrap"><div class="tile-name">-</div><div class="tile-sub"></div></div>' +
     '</div>' +
     '<div class="tile-top-right ctl-view">' +
