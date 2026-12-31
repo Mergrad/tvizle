@@ -20,9 +20,9 @@
 <meta property="og:url" content="https://mergrad.github.io/tvizle/">
 <meta property="og:image" content="https://mergrad.github.io/tvizle/icons/icon-512.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=410">
+  <link rel="stylesheet" href="style.css?v=433">
 <script src="vendor/hls.min.js" defer></script>
-<link rel="stylesheet" href="design.css?v=410">
+  <link rel="stylesheet" href="design.css?v=433">
 </head>
 <body>
 
@@ -83,10 +83,12 @@
             <button data-layout="2" title="Yan yana 2 ekran" aria-label="2 ekran"><span class="mini-diagram d2"><i></i><i></i></span></button>
             <button data-layout="3" title="3 ekran (1 büyük + 2 küçük)" aria-label="3 ekran"><span class="mini-diagram d3"><i></i><i></i><i></i></span></button>
             <button data-layout="4" title="2×2 dört ekran" aria-label="4 ekran"><span class="mini-diagram d4"><i></i><i></i><i></i><i></i></span></button>
+            <button data-layout="5" title="Solda 1 büyük, sağda 4 küçük ekran" aria-label="1 büyük + 4 küçük ekran"><span class="mini-diagram d5"><i></i><i></i><i></i><i></i><i></i></span></button>
             <button data-layout="6" title="3×2 altı ekran" aria-label="6 ekran"><span class="mini-diagram d6"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
             <button data-layout="6wide" title="2×3 altı ekran" aria-label="6 ekran, dikey düzen"><span class="mini-diagram d6wide"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
             <button data-layout="6focus" title="1 büyük + 5 küçük ekran" aria-label="6 ekran, odaklı düzen"><span class="mini-diagram d6focus"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
             <button data-layout="focus" title="1 büyük + 3 küçük" aria-label="1 büyük 3 küçük"><span class="mini-diagram df"><i></i><i></i><i></i><i></i></span></button>
+            <button data-layout="8" title="2×4 sekiz ekran" aria-label="2×4 sekiz ekran"><span class="mini-diagram d8"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
           </div><button id="btnMuteAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranların sesi" aria-label="Tümünün sesi"><span id="muteAllIc"><svg class="ic"><use href="#i-mute"/></svg></span></button><button id="btnCloseAll" class="stage-guide-btn icon-big-btn" title="Tüm ekranları kapat" aria-label="Tümünü kapat"><svg class="ic"><use href="#i-close"/></svg></button><button id="btnStageFull" class="stage-guide-btn icon-big-btn" title="Çoklu ekranı tam ekran yap" aria-label="Çoklu ekranı tam ekran yap"><svg class="ic"><use href="#i-full"/></svg></button></div>
 
       <button id="btnInstall" class="install-btn hidden"><svg class="ic"><use href="#i-download"/></svg><span>Kur</span></button>
@@ -140,27 +142,6 @@
 
       <!-- ORTA: İZLEME -->
       <section class="stage-wrap" id="stageWrap" aria-label="İzleme ekranı">
-        <div class="stage-toolbar">
-          <div class="stage-cats" role="group" aria-label="Özel alanlar">
-            <button class="stage-cat" data-stagecat="Son İzlenen" title="Son izlenenler">🕘 <span class="cat-count" id="catRecentCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Favoriler" title="Favoriler">⭐ <span class="cat-count" id="catFavCount">0</span></button>
-            <button class="stage-cat" data-stagecat="Silinen" title="Silinen">🗑 <span class="cat-count" id="catHiddenCount">0</span><span id="catHiddenLock"></span></button>
-
-
-          </div>
-
-
-          <span class="stats-wrap" id="statsWrapRow"><button id="btnWatchLog" class="stage-guide-btn icon-big-btn" title="İzleme Geçmişi (tarihli kayıtlar)" aria-label="İzleme geçmişi">📊</button>
-
-            <button id="btnGuideStage" class="stage-guide-btn icon-big-btn" title="Yayın listesi" aria-label="Yayın listesi"><svg class="ic"><use href="#i-guide"/></svg></button>
-            <span class="stats-bar" id="statsBar" title="İzleme istatistikleri (canlı)">
-              <span title="Toplam izleme">⏱ <b id="statTotal">00:00</b></span>
-              <span title="Aktif ekran">🎬 <b id="statSlotName">—</b> <b id="statSlotTime">00:00</b></span>
-              <span class="sc-top" title="En çok izlenen">🏆 <b id="statTop">—</b></span>
-            </span>
-          </span>
-        </div>
-
 <div class="stage" id="stage" data-layout="1"></div>
 
         <!-- RADYO SAHNESİ -->
@@ -173,16 +154,20 @@
           <p class="rs-hint">Radyo arka planda da çalar — TV sekmesine geçseniz bile sürer, aşağıdaki çubuktan kapatabilirsiniz.</p>
         </div>
 
-        <!-- HIZLI ERİŞİM: ekranın altında sabit, tek satır -->
-<section class="quick-bar" id="quickBar" aria-label="Hızlı erişim">
-  <span class="quick-title" title="Hızlı erişim">⚡</span>
+        <div class="under-stage-two">
+          <div class="quick-top-row">
+<section class="quick-bar" id="quickBar" aria-label="Favori kanallar">
+  <span class="quick-title" title="Favori kanallar">Favoriler</span>
   <div class="quick-rail" id="quickRail"></div>
 </section>
+          </div>
+          <div class="epg-under-stage"><section class="studio-epg" id="studioEpg" aria-label="Program bilgisi"><div class="studio-epg-body" id="epgBody"></div></section></div>
+        </div>
 
 <!-- ARKA PLAN RADYO ÇUBUĞU -->
         <div class="bg-bar hidden" id="bgBar"><span class="bg-radio-ic" aria-hidden="true"><svg class="ic"><use href="#i-radio"/></svg></span>
           <span class="gdot" id="bgDot"></span>
-            <span class="bg-status" id="bgStatus"></span>
+          <span class="bg-status" id="bgStatus">Radyo seçin</span>
 
           <button class="tile-btn" id="bgPrev" aria-label="Önceki radyo" title="Önceki radyo"><svg class="ic"><use href="#i-chev-l"/></svg></button><button class="tile-btn" id="bgPlay" aria-label="Oynat / Duraklat"><span id="bgPlayIcon"><svg class="ic"><use href="#i-play"/></svg></span></button><button class="tile-btn" id="bgNext" aria-label="Sonraki radyo" title="Sonraki radyo"><svg class="ic"><use href="#i-chev-r"/></svg></button>
           <button class="tile-btn" id="bgMute" aria-label="Sesi aç/kapat"><svg class="ic"><use href="#i-mute"/></svg></button>
@@ -221,11 +206,10 @@
         </div>
         <div class="panel-head">
           <div class="view-seg" role="group" aria-label="Liste görünümü">
-            <button type="button" class="tool-btn view-btn active" id="btnViewList" data-view="list" title="Liste" aria-label="Liste görünümü" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+            <button type="button" class="tool-btn view-btn" id="btnViewList" data-view="list" title="Liste" aria-label="Liste görünümü" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
             <button type="button" class="tool-btn view-btn" id="btnViewCols" data-view="cols" title="Sütun" aria-label="Sütun görünümü" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/></svg></button>
-            <button type="button" class="tool-btn view-btn" id="btnViewCards" data-view="cards" title="Kart" aria-label="Kart görünümü" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+            <button type="button" class="tool-btn view-btn active" id="btnViewCards" data-view="cards" title="Kart" aria-label="Kart görünümü" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
           </div>
-          <button class="mini-btn icon-only" id="btnChangeGroup" title="Grubu değiştir" aria-label="Grubu değiştir"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/><circle cx="8" cy="7" r="1.5" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="17" r="1.5" fill="currentColor" stroke="none"/></svg></button>
           <button class="mini-btn icon-only" id="btnNewGroup" title="Yeni grup oluştur" aria-label="Yeni grup oluştur"><svg class="ic"><use href="#i-tag"/></svg></button><button id="btnPresets" class="mini-btn icon-only" title="Kayıtlı sahneler" aria-label="Kayıtlı sahneler"><svg class="ic"><use href="#i-layers"/></svg></button>
           <button class="mini-btn icon-only" id="btnResetGroups" title="Grup ve kanal sıralamasını orijinale döndür" aria-label="Sıralamayı orijinale döndür"><svg class="ic"><use href="#i-retry"/></svg></button>
           <button class="mini-btn icon-only" id="btnSortMode" title="Kanal sıralama modu (sürükle veya ↑↓ ile sırala)" aria-label="Sıralama modu"><svg class="ic"><use href="#i-sort"/></svg></button>
@@ -241,28 +225,7 @@
         </div>
 
 
-          <div class="panel-selects-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px;align-items:center">
-          <label class="sort-pick" style="display:flex;align-items:center;gap:0;margin:0;flex:1 1 0;min-width:0"><select id="sortSel" aria-label="Sıralama" style="height:34px;border:1px solid #3a3a44;background:#1c1c22;color:#fff;border-radius:9px;padding:0 8px;font-size:12px;max-width:170px">
-              <option value="default">Varsayılan</option>
-              <option value="az">A → Z</option>
-              <option value="za">Z → A</option>
-              <option value="favfirst">Favoriler önce</option>
-              <option value="recentfirst">Son izlenenler önce</option>
-              <option value="group">Gruba göre</option>
-              <option value="onair">Ekrandakiler önce</option>
-            </select>
-          </label>
-        </div>
-        <details class="studio-epg-disclosure" id="epgDisclosure">
-          <summary class="studio-epg-summary" style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-weight:800;padding:8px 0;">
-            <span class="studio-epg-icon"><svg class="ic"><use href="#i-guide"/></svg></span>
-            <span>Program bilgisi</span>
-          </summary>
-          <section class="studio-epg" id="studioEpg" aria-label="Program bilgisi" style="margin-top:6px">
-            <div class="studio-epg-body" id="epgBody"></div>
-          </section>
-        </details>
-        <section class="tile-grid" id="tileGrid" data-view="list"></section>
+        <section class="tile-grid" id="tileGrid" data-view="cards"></section>
         <div class="hidden-lock hidden" id="hiddenLocked"><div class="empty-icon">🔒</div><h3>Silinen kilitli</h3><p>Gizlenen kanal ve radyolar kilit açıkken görünür.</p><button class="btn btn-primary" id="btnUnlockHidden">🔓 Kilidi aç</button></div>
         <div class="grid-empty hidden" id="gridEmpty">
           <div class="empty-icon">📺</div>
@@ -290,32 +253,6 @@
   <button data-nav="fav"><span><svg class="ic"><use href="#i-star"/></svg></span>Favori</button>
   <button data-nav="recent"><span><svg class="ic"><use href="#i-clock"/></svg></span>Geçmiş</button>
 </nav>
-
-<!-- EKRAN GRUBU KANAL SEÇİCİ -->
-
-
-<!-- İZLEME GEÇMİŞİ -->
-<div id="watchSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="İzleme geçmişi">
-  <div class="sheet watch-sheet">
-    <div class="sheet-head"><h3>📊 İzleme Geçmişi</h3><button id="closeWatch" class="icon-btn" aria-label="Kapat">✕</button></div>
-    <p class="hint" id="wlSummary">—</p>
-    <div class="wl-filters">
-      <input id="wlSearch" type="search" placeholder="Kanal ara" aria-label="Kanal ara">
-      <select id="wlMedia" aria-label="Tür"><option value="all">Tümü</option><option value="tv">TV</option><option value="radio">Radyo</option></select>
-      <select id="wlRange" aria-label="Tarih aralığı"><option value="all">Tüm zamanlar</option><option value="today">Bugün</option><option value="7">Son 7 gün</option><option value="30">Son 30 gün</option></select>
-      <select id="wlSort" aria-label="Sırala"><option value="date-desc">Tarih (yeni→eski)</option><option value="date-asc">Tarih (eski→yeni)</option><option value="dur-desc">Süre (uzun→kısa)</option><option value="dur-asc">Süre (kısa→uzun)</option></select>
-      <label class="wl-check"><input type="checkbox" id="wlGroupDay"> Güne göre grupla</label>
-      <button class="mini-btn danger" id="wlClear">🗑️ Kaydı temizle</button>
-    </div>
-    <div class="wl-table-wrap">
-      <table class="wl-table">
-        <thead><tr><th>Tarih</th><th>Kanal</th><th>Grup</th><th>Tür</th><th class="num">Süre</th></tr></thead>
-        <tbody id="wlBody"></tbody>
-      </table>
-      <div class="wl-empty hidden" id="wlEmpty">Kayıt bulunamadı. Bir kanal izlediğinizde buraya tarih ve süresiyle eklenir.</div>
-    </div>
-  </div>
-</div>
 
 <!-- SAHNE ÖNAYARLARI -->
 <div id="presetMenu" class="group-menu preset-menu hidden" role="dialog" aria-label="Sahneler">
@@ -368,10 +305,11 @@
 </div>
 
 <div id="toast" class="toast hidden" role="status"></div>
-<script src="channels-data.js?v=410"></script>
-<script src="radios-data.js?v=410"></script>
-<script src="app.js?v=410" defer></script>
-<script src="design.js?v=410" defer></script>
+<script src="channels-data.js?v=433"></script>
+<script src="radios-data.js?v=433"></script>
+<script src="vendor/lamejs.iife.js" defer></script>
+<script src="app.js?v=433" defer></script>
+<script src="design.js?v=433" defer></script>
 <script>
 /* index.html yan dosyalari (style.css/app.js) olmadan acilirsa uyar */
 setTimeout(function(){

@@ -30,6 +30,9 @@ def main():
     html = re.sub(r'<link[^>]*href="design\.css[^"]*"[^>]*>',
                   lambda m: "<style>\n" + design_css + "\n</style>", html, count=1)
     html = inline_script(html, r"hls\.min\.js", read("vendor/hls.min.js"))
+    # Preserve the spaces in the encoder's multiline diagnostic strings.
+    lame = read("vendor/lamejs.iife.js").replace(" \n", "\\x20\n")
+    html = inline_script(html, r"lamejs\.iife\.js", lame)
     html = inline_script(html, r"channels-data\.js", read("channels-data.js"))
     html = inline_script(html, r"radios-data\.js", read("radios-data.js"))
     html = inline_script(html, r"app\.js", read("app.js"))
