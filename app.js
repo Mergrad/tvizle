@@ -735,7 +735,7 @@ function createTiles(){
     }
     if (e.target.closest('input,.quality-menu')) return;
     if (Date.now() < suppressClickUntil) return;
-    if (e.detail >= 2){ selectSlot(slot.idx); dblTapAction(slot, e.clientX); return; }
+    if (e.detail === 2){ selectSlot(slot.idx); toggleTileFullscreen(slot); return; }
     selectSlot(slot.idx);
     pokeUI();
     if (!slot.item) toast('Önce bir kanal seçin');
@@ -744,6 +744,8 @@ function createTiles(){
 /* ---- kontrolleri 1 sn sonra gizle ---- */
 let uiTimer = null;
 function pokeUI(){
+  // Fullscreen tiles use the same visibility timer as their channel rail.
+  if (stageEl.querySelector('.fs-channel-strip')) return;
   stageEl.classList.add('ui-on');
   clearTimeout(uiTimer);
   uiTimer = setTimeout(() => stageEl.classList.remove('ui-on'), 2500);
@@ -758,16 +760,18 @@ let lastTap = { t: 0, slot: -1 };
 stageEl.addEventListener('pointerup', e => {
   if (e.pointerType !== 'touch') return;
   const tile = e.target.closest('.tile');
-  if (!tile || e.target.closest('button,input,.quality-menu')) return;
-  if (tile.classList.contains('overlay-managed')) return;
+  if (!tile || !e.isPrimary || e.target.closest('button,input,.quality-menu,.tile-progress,.fs-channel-strip,.stage-bottom-toggles,.tile-error,.tile-empty') || Date.now()<suppressClickUntil){
+    lastTap = { t: 0, slot: -1 };
+    return;
+  }
   const idx = Number(tile.dataset.slot);
   const now = Date.now();
-  if (lastTap.slot === idx && now - lastTap.t < 350){
+  if (lastTap.slot === idx && now - lastTap.t < 350 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<42){
     lastTap = { t: 0, slot: -1 };
     suppressClickUntil = now + 450;
     dblTapAction(slots[idx], e.clientX);
   } else {
-    lastTap = { t: now, slot: idx };
+    lastTap = { t: now, slot: idx, x:e.clientX, y:e.clientY };
   }
 });
 stageEl.addEventListener('mouseleave', () => pokeUI()); /* 3 sn sonra gizlenir */
@@ -1255,6 +1259,7 @@ function toggleTileFullscreen(slot){
     document.dispatchEvent(new Event('tiletheaterchange'));
   };
   if (theater){ closeTheater(); return; }
+  if (stageEl.classList.contains('stage-fake-full')){ toggleStageFullscreen(); return; }
   if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
   const openTheater = () => {
     slot.el.classList.add('tile-theater');

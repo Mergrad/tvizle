@@ -3266,6 +3266,239 @@ body.design-preview .under-stage-two #studioEpg {display:block!important}
 }
 
 </style>
+  <style>/* Important layer wins over legacy visual overrides without changing the player. */
+@layer tv3 {
+.v-hint{position:fixed;inset:auto;margin:0;z-index:2147483647;max-width:min(270px,calc(100vw - 16px));padding:9px 13px;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 5px 20px #0007;background:#252c3b;color:#fff;font:600 14px/1.35 system-ui;text-align:center;overflow-wrap:anywhere;pointer-events:none}
+@media(any-pointer:coarse){button,button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+.logo-box:not(:has(.lb-img:not([hidden]))) .logo-fallback{display:flex!important;align-items:center!important;justify-content:center!important;background:#35435c!important;color:white!important;font-weight:700!important}
+.logo-box .lb-img{filter:drop-shadow(0 0 1px #0007)!important}
+.v-list .card-logo .lb-img,.quick-logo .lb-img{background:#e2e7ef!important}
+.v-list .ch-card:has(.card-name) .card-name{position:relative!important}
+.v-list .ch-card.inuse .card-name{color:var(--v)!important}
+
+.v-list .ch-card[data-screen]::after{content:attr(data-screen)!important;position:absolute!important;inset:auto auto 2px 6px!important;background:#b4ee76!important;color:#132011!important;font:700 11px system-ui!important;border-radius:4px!important;padding:1px 5px!important;width:auto!important;height:auto!important;display:block!important;z-index:3!important}
+.v-multi .tile:not(.active-slot) .v-eid{background:#15191bdd}
+.v-list .card-logo{overflow:hidden!important}
+/* Keep the regular player clear. A fullscreen tile owns its own draggable rail. */
+#stage:not(:fullscreen):not(.stage-fake-full) .stage-bottom-toggles,
+.tile:has(.fs-channel-strip) .stage-bottom-toggles{display:none!important}
+#stage .tile{container-type:inline-size;--dock:0px;--ctl:40px;--pad:12px}
+#stage .tile:has(.fs-channel-strip){--dock:calc(94px + env(safe-area-inset-bottom));--overlay-time:150ms}
+#stage .tile:has(.fs-channel-strip) > :is(.tile-top,.tile-float,.tile-progress,.fs-channel-strip){
+ transition:opacity var(--overlay-time) ease-out,visibility var(--overlay-time) ease-out!important;
+ transform:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+ #stage .tile:has(.fs-channel-strip){--overlay-time:0ms}
+}
+#stage .tile .fs-channel-strip{bottom:0!important;padding:6px 12px calc(6px + env(safe-area-inset-bottom))!important;background:#10141df2!important;box-sizing:border-box}
+#stage .fs-channel-tile{height:74px!important;min-height:74px!important}
+#stage .tile .tile-progress{position:absolute!important;bottom:var(--dock)!important;height:28px!important;left:0!important;right:0!important;margin:0!important;width:100%!important;box-sizing:border-box!important}
+#stage .tile .tile-float{position:absolute!important;bottom:calc(var(--dock) + 32px)!important;top:auto!important;transform:none!important;align-items:center!important;flex-wrap:nowrap!important;gap:4px!important;height:calc(var(--ctl) + 6px)!important;padding:3px!important;max-width:none!important;width:max-content!important;margin:0!important;border:0!important;background:#10131cbd!important;border-radius:14px!important}
+#stage .tile .tile-bottom-left{left:var(--pad)!important;right:auto!important}
+#stage .tile .tile-bottom-right{right:var(--pad)!important;left:auto!important}
+#stage .tile .tile-float .tile-btn{width:var(--ctl)!important;height:var(--ctl)!important;min-width:var(--ctl)!important;min-height:var(--ctl)!important;flex:0 0 var(--ctl)!important;position:static!important;transform:none!important;margin:0!important;padding:0!important}
+#stage .tile .tile-float .vol{width:92px!important;margin:0 5px!important}
+#stage .tile .tile-float .q-label{display:none!important}
+#stage .tile .quality-menu{bottom:calc(var(--dock) + var(--ctl) + 44px)!important;max-height:calc(100% - var(--dock) - var(--ctl) - 50px)!important;overflow:auto!important;z-index:95!important}
+#stage .tile .tile-top{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:4px!important;height:auto!important;max-width:100%!important;box-sizing:border-box!important}
+#stage .tile .tile-top-left{flex:1 1 0!important;min-width:0!important;overflow:hidden!important}
+#stage .tile .tile-top-right{flex:0 0 auto!important;gap:4px!important;align-items:center!important}
+#stage .tile .tile-top-right button{position:static!important;transform:none!important;margin:0!important}
+#stage:is(:fullscreen,.stage-fake-full) .tile>.stage-bottom-toggles.on-active-tile{bottom:calc(var(--ctl) + 44px)!important}
+@container (max-width:510px){
+ .tile .tile-float{--ctl:36px;--pad:6px}
+ #stage .tile .tile-float .vol{width:clamp(42px,14cqw,70px)!important}
+ #stage .tile .tile-top :is(.live-badge,.tile-sub,.tile-logo,.drag-handle){display:none!important}
+ #stage .tile .tile-top-right button{width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;flex-basis:30px!important}
+}
+@container (max-width:369px){
+ #stage .tile .tile-float .vol{display:none!important}
+ .tile .tile-float{--ctl:32px;--pad:4px}
+ #stage .tile .tile-top-left .tile-titlewrap{display:none!important}
+}
+@container (max-width:265px){
+ .tile .tile-float{--ctl:25px;--pad:2px}
+ #stage .tile .tile-float{gap:1px!important;padding:0!important}
+ #stage .tile .tile-top-right button{width:23px!important;min-width:23px!important;height:23px!important;min-height:23px!important;flex-basis:23px!important}
+ #stage .tile .tile-top .tile-slot-tag{display:none!important}
+ #stage .tile .tile-float :is([data-act=prev],[data-act=next]){display:none!important}
+ #stage .tile .tile-progress{height:18px!important}
+ #stage .tile .tile-float{bottom:20px!important}
+}
+@container (max-width:185px){
+ #stage .tile .tile-top :is(.tile-ge,.speed-btn){display:none!important}
+ #stage .tile .tile-top-right{gap:1px!important}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #stage .tile:has(.fs-channel-strip){--dock:calc(76px + env(safe-area-inset-bottom))}
+ #stage .fs-channel-tile{height:57px!important;min-height:57px!important;padding:2px!important;gap:2px!important}
+ #stage .fs-channel-icon{width:34px!important;height:34px!important}
+}
+body.design-preview {--accent:#ff5869!important;--bg:#0d1017!important;--v:#ff6376;--p:#1b202b;--line3:#2b303d;background:#0d1017!important;color:#f6f7fb!important;font-family:system-ui,sans-serif!important}
+body.v-multi{--v:#aaed68;--p:#182223;--bg:#0b1112!important}
+@media(forced-colors:none){html,body,body *{scrollbar-color:transparent transparent!important}.v-scroll{scrollbar-color:#6e7789 transparent!important}}
+.v-btn,.v-more,.v-cell{border:none;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font:600 14px system-ui;min-height:40px;padding:0 10px;border-radius:10px}
+.v-btn:hover,.v-more:hover,.v-btn[aria-expanded=true]{background:#ffffff12}
+.v-btn .ic{width:19px;height:19px}
+.v-btn.current{color:var(--v);background:color-mix(in srgb,var(--v) 10%,transparent)}
+.main{padding:0!important;background:var(--bg)!important}
+.topbar{display:flex!important;gap:8px!important;align-items:center!important;padding:0 20px!important;height:68px!important;min-height:68px!important;flex-flow:row nowrap!important;background:var(--bg)!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--line3)!important;overflow:visible!important;position:relative!important;z-index:115!important}
+#brandHome{order:-5!important;margin-right:12px!important}
+.v-nav{display:flex;gap:5px;margin-right:auto;order:-4;color:#b3bbc9}
+.v-bottom,.v-guide,.v-target,.v-eid,.studio-top-controls,.brand-stage-actions,.bottom-nav{display:none!important}
+.topbar>button:not(.hidden){order:3!important;flex:none!important;border:0!important;background:var(--p)!important;box-shadow:none!important;color:#eee!important;border-radius:11px!important;height:40px!important;min-width:40px!important}
+.topbar>#btnSettings{order:6!important}
+.v-layouts .studio-top-controls,.v-radio .studio-top-controls,.v-extra .brand-stage-actions{display:flex!important;position:absolute!important;top:calc(100% + 4px)!important;right:10px!important;background:#191f2b!important;padding:12px!important;max-width:calc(100vw - 20px)!important;width:max-content!important;height:auto!important;overflow:auto!important;z-index:130!important;border:1px solid #343a48!important;border-radius:14px!important;box-shadow:0 12px 35px #0009!important}
+body:not(.v-radio) .top-radio-holder,body:not(.v-layouts) .layout-seg{display:none!important}
+.v-layouts .layout-seg{display:grid!important;grid-template-columns:repeat(5,48px)!important;width:auto!important;gap:7px!important;height:auto!important;background:none!important}
+.layout-seg button{width:46px!important;height:42px!important;background:#2a3040!important;color:#d4d9e3!important;box-shadow:none!important}
+.layout-seg button.active{background:var(--v)!important;color:#12141a!important}
+.v-radio .top-radio-holder{width:350px!important;max-width:calc(100vw - 48px)!important}
+#workspace{padding:18px 20px!important;gap:22px!important;background:var(--bg)!important}
+#stageWrap,#gridPanel{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;min-width:0!important}
+#stageWrap{display:block!important;overflow:auto!important;height:100%!important;max-height:none!important}
+#stage:not(:fullscreen):not(.fake-fullscreen){border:0!important;border-radius:14px!important}
+.under-stage-two{display:flex!important;flex-direction:column!important;gap:12px!important;padding:0!important;background:none!important;border:none!important;box-shadow:none!important;margin:16px 0!important;height:auto!important;max-height:none!important}
+.quick-top-row,#quickBar,.epg-under-stage{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+#quickBar{display:block!important}
+.quick-title{font-size:19px!important;font-weight:650!important;color:#fff!important;display:block!important;margin:0 0 10px!important}
+#quickRail{display:flex!important;gap:10px!important;overflow-x:auto!important;padding:0!important;height:auto!important;max-height:none!important}
+.quick-card{background:var(--p)!important;display:flex!important;flex-flow:column nowrap!important;gap:7px!important;align-items:center!important;justify-content:center!important;flex:0 0 106px!important;width:106px!important;height:92px!important;border:1px solid transparent!important;border-radius:12px!important;box-shadow:none!important;padding:6px!important}
+.quick-card.active,.quick-card:hover{border-color:var(--v)!important}
+.quick-logo,.quick-logo-box{width:48px!important;height:43px!important;border-radius:9px!important}
+.quick-name{display:block!important;font-size:13px!important;max-width:100%!important;text-overflow:ellipsis!important;white-space:nowrap!important;overflow:hidden!important}
+#studioEpg{background:var(--p)!important;border-radius:12px!important;padding:13px!important}
+#gridPanel{overflow:auto!important}
+.pin-search-row{display:flex!important;align-items:center!important;flex-wrap:wrap!important;height:auto!important;max-height:none!important;gap:7px!important;padding:0 0 10px!important;overflow:visible!important;background:var(--bg)!important;border:0!important;border-radius:0!important;position:sticky!important;top:0!important;z-index:12!important}
+.pin-search-row .search{order:-2!important;flex:1 1 100px!important;min-width:0!important;height:44px!important;max-width:none!important;background:var(--p)!important;border:1px solid var(--line3)!important;border-radius:11px!important;box-shadow:none!important}
+#v-tools{order:-1!important;background:var(--p);width:44px}
+body:not(.v-tools) .pin-search-row>:not(.search):not(#v-tools):not(#pinBody):not(#btnSaveOrder):not(#btnCancelOrder){display:none!important}
+.v-tools #pinArea{flex-basis:100%!important}
+.v-tools .pin-search-row{position:relative!important}
+.group-head{background:#191f2a!important;border:0!important;font-size:14px!important;box-shadow:none!important;border-radius:9px!important}
+.v-list :is(.group-body,#tileGrid.flat){grid-template-columns:1fr!important;gap:2px!important}
+.v-list .ch-card{display:grid!important;grid-template-columns:48px minmax(0,1fr) 36px 36px!important;grid-template-rows:auto!important;gap:8px!important;align-items:center!important;justify-items:start!important;min-height:68px!important;height:auto!important;padding:9px 8px!important;border:0!important;border-bottom:1px solid #ffffff0d!important;background:none!important;border-radius:10px!important;box-shadow:none!important;overflow:hidden!important}
+.v-list .ch-card:hover,.v-list .ch-card.inuse{background:var(--p)!important}
+.v-list .ch-card.inuse{box-shadow:inset 3px 0 var(--v)!important}
+.v-list .card-logo{position:relative!important;inset:auto!important;margin:0!important;width:46px!important;height:46px!important;grid-area:1/1!important;transform:none!important}
+.v-list .card-logo .lb-img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;padding:3px!important}
+.v-list .card-act-btn{color:#aab5c7!important}
+.v-list .card-act-btn.on{color:#ffd779!important}
+.v-list .ch-card:has(.card-moves:not(:empty)) .card-moves{grid-area:3/1/4/-1}
+.v-program #stage:not(:fullscreen){max-height:36vh!important;aspect-ratio:auto!important}
+.v-program #stage .tile video{object-fit:contain!important}
+.v-program #stageWrap{scrollbar-width:thin}
+.v-nav .v-btn{font-size:15px}
+.v-tools .pin-search-row{display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;gap:10px!important;max-height:60dvh!important;overflow:auto!important;padding:10px!important;background:#141924!important;border:1px solid var(--line3)!important;border-radius:14px!important;margin-bottom:12px!important}
+.v-tools .pin-search-row>.search{grid-area:1/1!important;width:100%!important}
+.v-tools #v-tools{grid-area:1/2!important;color:var(--v)!important}
+.v-tools .pin-search-row>:not(.search):not(#v-tools){grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important}
+.v-tools .pin-search-row :where(.v-tool-group,.panel-view-row,#pinArea){display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important;position:static!important;order:2!important;padding:0!important;margin:0!important;height:auto!important;overflow:visible!important}
+.v-tools .pin-search-row #pinArea{order:1!important}
+.v-tools .panel-view-row{border-top:1px solid var(--line3)!important;padding-top:9px!important}
+.v-tools .panel-view-row .view-seg{display:flex!important;gap:4px!important;width:auto!important;flex:none!important;padding:0!important}
+.v-tools :is(.v-tool-group,.panel-view-row) button:not(.hidden){width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px!important;padding:0!important;border-radius:10px!important;border:1px solid #323b4b!important;background:#212836!important;color:#d8deeb!important;box-shadow:none!important}
+.v-tools :is(.v-tool-group,.panel-view-row) button:is(:hover,.active,[aria-pressed=true]){background:#432631!important;border-color:var(--v)!important;color:#ffb8bf!important}
+.v-tools .panel-view-row .v-btn span{display:none!important}
+.v-tools .panel-view-row .v-btn{margin:0!important}
+.v-tools .pin-search-row :is(.v-tool-group,.panel-view-row){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;justify-content:start!important;gap:6px!important}
+.v-tools .pin-search-row .view-seg{display:contents!important}
+.v-tools .pin-search-row :is(.v-tool-group,.panel-view-row) button:not(.hidden){width:100%!important;max-width:none!important;min-width:0!important;min-height:40px!important;margin:0!important}
+.v-tools .pin-search-row :is(.v-tool-group,.panel-view-row)::before{grid-column:1/-1;content:"Kanal yönetimi";font:600 13px system-ui;color:#bbc6d9;margin:1px 0 2px}
+.v-tools .pin-search-row .panel-view-row::before{content:"Görünüm ve sıralama"}
+
+.v-tools .pin-search-row .v-tool-group{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.v-tools .pin-search-row .panel-view-row{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+@media(max-width:350px){.v-tools .pin-search-row .panel-view-row{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+#stage .tile .tile-progress{box-sizing:border-box!important;min-height:0!important;max-height:28px!important;padding-block:0!important}
+@container (max-width:265px){#stage .tile .tile-progress{max-height:18px!important}}
+@container (min-width:351px) and (max-width:510px){
+ #stage .tile .tile-top .speed-btn{display:inline-flex!important}
+}
+@container (min-width:330px) and (max-width:369px){
+ #stage .tile .tile-float .vol{display:block!important;width:48px!important}
+}
+@container (max-width:265px){
+ #stage .tile .tile-float{display:flex!important}
+}
+.v-tools .panel-view-row .v-btn .ic{flex:none!important}
+.v-tools .pin-search-row :is(.v-tool-group,.panel-view-row) button:not(.hidden){display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important}
+.v-tools .pin-search-row :is(.v-tool-group,.panel-view-row) button svg{margin:auto!important;position:static!important;transform:none!important}
+.v-tools .pin-search-row #pinBody{order:3!important}
+.v-extra #btnInstall:not(.hidden){display:flex!important}
+.v-bottom{padding-bottom:env(safe-area-inset-bottom)}
+.tile>.stage-bottom-toggles.on-active-tile{bottom:60px!important}
+.tile>.stage-bottom-toggles.on-active-tile .strip-rail{max-height:62px!important}
+.tile .strip-chan{display:flex!important;flex-direction:column!important;gap:2px!important;width:68px!important;flex-basis:68px!important;height:55px!important}
+.tile .strip-name{display:block!important;color:white!important;font-size:10px!important;line-height:13px!important;max-width:62px!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important}
+.tile .strip-logo,.tile .strip-logo-box{width:32px!important;height:32px!important;flex-basis:32px!important}
+.tile .strip-tab.active{background:#bb354b!important}
+@media(max-width:790px){
+.v-extra #btnInstall:not(.hidden){position:absolute!important;right:12px!important;top:130px!important}
+.v-extra .brand-stage-actions{padding:6px!important}
+}
+@media(max-width:790px) and (orientation:portrait){.v-multi .tile>.stage-bottom-toggles.on-active-tile:not(:fullscreen){bottom:44px!important}}
+@media(max-width:1000px){#workspace .pin-search-row{top:0!important}}
+@media(max-height:500px) and (orientation:landscape){.v-nav{display:flex!important}.v-nav .v-btn{font-size:12px;padding:0 4px}}
+@media(max-width:690px) and (orientation:landscape){.v-nav{display:none!important}.v-bottom{display:flex!important;position:static!important}}
+.v-list .card-name{grid-area:1/2!important;text-align:left!important;width:100%!important;margin:0!important;font-size:15px!important;line-height:1.3!important;height:auto!important;white-space:normal!important;overflow-wrap:anywhere!important}
+.v-list :is(.card-sub,.card-now,.card-live){display:none!important}
+.v-list .card-actions-v67{display:contents!important}
+.v-list .card-act-btn{position:static!important;transform:none!important;pointer-events:auto!important;grid-area:1/3!important;display:flex!important;width:36px!important;height:40px!important;min-width:0!important;opacity:1!important;background:none!important}
+.v-list .ch-card:not(.v-open) .card-act-btn:not([data-act="Favori"]),body:not(.v-list) .v-more{display:none!important}
+.v-more{grid-area:1/4;width:36px;letter-spacing:1px}
+.v-list .v-open .card-actions-v67{display:flex!important;grid-area:2/1/3/-1!important;position:static!important;transform:none!important;width:100%!important;max-width:none!important;height:auto!important;gap:4px!important;flex-wrap:wrap!important;pointer-events:auto!important}
+.v-list .v-open .card-act-btn{background:#2a3241!important;flex:1 0 38px!important}
+.v-list .v-open .card-act-btn[data-act="Sil"]{color:#ff6376!important}
+.v-multi .v-target{display:flex!important;align-items:center;gap:7px;overflow-x:auto;padding:10px;background:var(--p);border-radius:12px;margin-top:12px}
+.v-target .v-btn{flex:none;background:#ffffff0b}
+.v-target strong{white-space:nowrap;font-size:14px;margin-left:auto}
+.v-multi .tile.active-slot{box-shadow:inset 0 0 0 3px var(--v)!important;outline:2px solid var(--v)!important;outline-offset:-2px!important}
+.v-multi .v-eid{display:block!important;position:absolute;left:9px;top:42px;background:#131820cc;color:white;font-size:12px;font-weight:700;padding:4px 8px;border-radius:6px;pointer-events:none;z-index:5}
+.active-slot .v-eid{background:var(--v);color:#10141a}
+.v-program .v-guide{display:block!important;background:#f5f8f6;color:#15382c;border-radius:14px;padding:16px;margin-top:14px}
+.v-heading{display:flex;align-items:center;justify-content:space-between;font-size:22px}
+.v-table{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:4px;max-height:45vh;overflow:auto}
+.v-table b{position:sticky;top:0;background:#f5f8f6;padding:9px;z-index:2}
+.v-table button{min-width:0;text-align:left;justify-content:start;padding:9px;background:white;color:#19392f;overflow-wrap:anywhere}
+.v-table button:nth-child(3n+2){background:#d8efe5}
+.v-table button:hover{box-shadow:inset 0 0 0 2px #068269}
+.v-logo{width:40px;height:40px;flex:none}
+.v-cell{flex-direction:column;align-items:start;gap:3px}
+.v-cell small{color:#496459}
+@media(min-width:1001px){
+#workspace:not(.panel-collapsed){display:grid!important;grid-template-columns:minmax(0,1fr) clamp(335px,27vw,430px)!important;grid-template-rows:minmax(0,1fr)!important}
+#workspace #gridPanel{width:100%!important;max-width:none!important;height:100%!important}
+}
+@media(max-width:1000px){
+#workspace{display:block!important;height:auto!important;overflow:visible!important;padding:12px!important}
+#workspace #stageWrap,#workspace #gridPanel{height:auto!important;max-height:none!important;overflow:visible!important;width:100%!important}
+.v-list :is(.group-body,#tileGrid.flat){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.topbar{padding:0 10px!important;gap:5px!important}
+.v-nav .ic{display:none!important}
+}
+@media(max-width:790px){
+.v-nav,#btnPanelToggle,#btnInstall{display:none!important}
+#brandHome{margin-right:auto!important}
+.topbar{height:58px!important;min-height:58px!important}
+.topbar>.v-btn span{display:none!important}
+.topbar>.v-btn{padding:0!important}
+.v-bottom{display:flex!important;position:fixed;bottom:0;left:0;right:0;justify-content:space-around;z-index:80;padding:5px 0 calc(5px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line3)}
+.v-bottom .v-btn{flex-direction:column;gap:4px;font-size:11px;padding:5px;min-width:50px}
+#workspace{padding:9px 10px 85px!important}
+.v-list :is(.group-body,#tileGrid.flat){grid-template-columns:1fr!important}
+.quick-card{flex-basis:85px!important;height:80px!important}
+.quick-name{font-size:12px!important}
+.v-table{grid-template-columns:54px 1fr 1fr}
+.v-table .v-btn span:not(.logo-fallback){display:none}
+.v-table button{font-size:12px;padding:6px}
+.v-guide{padding:9px!important}
+}
+@media(max-height:500px) and (orientation:landscape){.v-bottom{display:none!important}.topbar{height:48px!important;min-height:48px!important}}
+body:has(:fullscreen) .v-bottom{display:none!important}
+}
+</style>
 </head>
 <body>
 
@@ -4311,7 +4544,7 @@ function createTiles(){
     }
     if (e.target.closest('input,.quality-menu')) return;
     if (Date.now() < suppressClickUntil) return;
-    if (e.detail >= 2){ selectSlot(slot.idx); dblTapAction(slot, e.clientX); return; }
+    if (e.detail === 2){ selectSlot(slot.idx); toggleTileFullscreen(slot); return; }
     selectSlot(slot.idx);
     pokeUI();
     if (!slot.item) toast('Önce bir kanal seçin');
@@ -4320,6 +4553,8 @@ function createTiles(){
 /* ---- kontrolleri 1 sn sonra gizle ---- */
 let uiTimer = null;
 function pokeUI(){
+  // Fullscreen tiles use the same visibility timer as their channel rail.
+  if (stageEl.querySelector('.fs-channel-strip')) return;
   stageEl.classList.add('ui-on');
   clearTimeout(uiTimer);
   uiTimer = setTimeout(() => stageEl.classList.remove('ui-on'), 2500);
@@ -4334,16 +4569,18 @@ let lastTap = { t: 0, slot: -1 };
 stageEl.addEventListener('pointerup', e => {
   if (e.pointerType !== 'touch') return;
   const tile = e.target.closest('.tile');
-  if (!tile || e.target.closest('button,input,.quality-menu')) return;
-  if (tile.classList.contains('overlay-managed')) return;
+  if (!tile || !e.isPrimary || e.target.closest('button,input,.quality-menu,.tile-progress,.fs-channel-strip,.stage-bottom-toggles,.tile-error,.tile-empty') || Date.now()<suppressClickUntil){
+    lastTap = { t: 0, slot: -1 };
+    return;
+  }
   const idx = Number(tile.dataset.slot);
   const now = Date.now();
-  if (lastTap.slot === idx && now - lastTap.t < 350){
+  if (lastTap.slot === idx && now - lastTap.t < 350 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<42){
     lastTap = { t: 0, slot: -1 };
     suppressClickUntil = now + 450;
     dblTapAction(slots[idx], e.clientX);
   } else {
-    lastTap = { t: now, slot: idx };
+    lastTap = { t: now, slot: idx, x:e.clientX, y:e.clientY };
   }
 });
 stageEl.addEventListener('mouseleave', () => pokeUI()); /* 3 sn sonra gizlenir */
@@ -4831,6 +5068,7 @@ function toggleTileFullscreen(slot){
     document.dispatchEvent(new Event('tiletheaterchange'));
   };
   if (theater){ closeTheater(); return; }
+  if (stageEl.classList.contains('stage-fake-full')){ toggleStageFullscreen(); return; }
   if (document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
   const openTheater = () => {
     slot.el.classList.add('tile-theater');
@@ -6796,6 +7034,7 @@ function resetChannelPanel(){
     }
     document.removeEventListener('keydown', keys, true);
     strip?.remove();
+    if (owner) pokeUI();
     strip = null; owner = null;
   }
   function sync() {
@@ -6902,8 +7141,13 @@ function resetChannelPanel(){
   const interactive = 'button, input, select, summary, a, .quality-menu, .tile-progress, .tile-error, .tile-empty, .fs-channel-strip';
   const fullscreen = tile => document.fullscreenElement === tile ||
     document.webkitFullscreenElement === tile || tile.classList.contains('tile-theater');
+  let openedOnPress = null;
   function setVisible(tile, visible) {
     clearTimeout(timers.get(tile));
+    if (fullscreen(tile)) {
+      clearTimeout(uiTimer);
+      stage.classList.toggle('ui-on', visible);
+    }
     tile.classList.toggle('overlay-visible', visible);
     tile.dispatchEvent(new CustomEvent('playeroverlaychange', {detail: visible}));
     if (visible) timers.set(tile, setTimeout(() => {
@@ -6933,18 +7177,25 @@ function resetChannelPanel(){
     if (!tile || e.target.closest(interactive) || tile.classList.contains('is-empty')) return;
     if (Date.now() < suppressClickUntil) { e.stopImmediatePropagation(); return; }
     const slot = slots[Number(tile.dataset.slot)];
+    const alreadyOpened = openedOnPress === tile;
+    openedOnPress = null;
     if (slot) selectSlot(slot.idx);
-    if (stage.querySelector('.tile.overlay-managed.overlay-visible')) {
+    if (e.detail === 2 && slot){
+      e.stopImmediatePropagation();
+      toggleTileFullscreen(slot);
+      return;
+    }
+    if (alreadyOpened) {
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (fullscreen(tile) ? tile.classList.contains('overlay-visible') : stage.querySelector('.tile.overlay-managed.overlay-visible')) {
       stage.querySelectorAll('.tile.overlay-managed').forEach(item=>setVisible(item,false));
       stage.classList.remove('ui-on');
       e.stopImmediatePropagation();
       return;
     }
-    if (e.detail >= 2 && slot){
-      dblTapAction(slot, e.clientX);
-      e.stopImmediatePropagation();
-      return;
-    }
+    if (e.detail > 2) { e.stopImmediatePropagation(); return; }
     setVisible(tile, true);
     e.stopImmediatePropagation();
   }, true);
@@ -6954,7 +7205,13 @@ function resetChannelPanel(){
   }, true);
   stage.addEventListener('pointerdown', e => {
     const tile = e.target.closest('.tile.overlay-managed');
-    if (tile && e.target.closest(interactive)) setVisible(tile, true);
+    openedOnPress = null;
+    if (!tile) return;
+    if (e.target.closest(interactive)) setVisible(tile, true);
+    else if (fullscreen(tile) && e.pointerType === 'mouse' && e.button === 0 && !tile.classList.contains('overlay-visible')) {
+      openedOnPress = tile;
+      setVisible(tile, true);
+    }
   }, true);
   stage.addEventListener('focusin', e => {
     const tile = e.target.closest('.tile.overlay-managed');
@@ -7033,6 +7290,11 @@ function resetChannelPanel(){
     let favoriteUrls=new Set(); try{ favoriteUrls=typeof favSet==='function'?favSet():new Set(); }catch(_){ }
     const items = ((isRadio ? (typeof radios!=='undefined'?radios:[]) : (typeof channels!=='undefined'?channels:[])) || [])
       .filter(c => favoriteUrls.has(c.url) && !(typeof hiddenSet==='function' && hiddenSet(isRadio?'radio':'tv').has(c.url)));
+    const pool = isRadio ? radios : channels;
+    const recent = recentArr(isRadio?'radio':'tv');
+    const extras = pool.filter(c=>!favoriteUrls.has(c.url) && !hiddenSet(isRadio?'radio':'tv').has(c.url));
+    const rank = c=>recent.includes(c.url)?recent.indexOf(c.url):999;
+    items.push(...extras.sort((a,b)=>rank(a)-rank(b)).slice(0,Math.max(0,12-items.length)));
     const key = (isRadio?'r:':'t:') + items.map(c=>c.url+'|'+c.name).join('|');
     if (key !== quickKey) {
       quickKey = key;
@@ -8001,6 +8263,222 @@ document.addEventListener('fullscreenchange',()=>{
     const btn=id&&q('#'+id);if(!btn)return;
     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();btn.click();
   },true);
+})();
+
+</script>
+<script>
+(() => {
+ const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], body=document.body;
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text)n.textContent=text;return n};
+ function btn(label,icon,fn,compact=false){
+   const n=el('button','v-btn');n.type='button';n.title=label;n.setAttribute('aria-label',label);
+   if(icon)n.innerHTML='<svg class="ic"><use href="#i-'+icon+'"/></svg>';
+   if(!compact)n.append(el('span','',label));
+   n.onclick=fn;return n;
+ }
+ const header=q('.topbar'), grid=q('#tileGrid'), row=q('.pin-search-row'), stage=q('#stage');
+ const nav=el('nav','v-nav'), bottom=el('nav','v-bottom');
+ q('#brandHome').after(nav);body.append(bottom);
+ const guide=el('section','v-guide'), target=el('div','v-target');
+ q('.under-stage-two').before(target,guide);
+ const tools=btn('Kanal araçları','sliders',()=>toggle('v-tools',tools),true);
+ tools.id='v-tools';row.append(tools);
+ const layouts=btn('Ekranlar','layers',()=>toggle('v-layouts',layouts));
+ const extra=btn('İşlemler','sliders',()=>toggle('v-extra',extra),true);
+ header.append(layouts,extra);
+ const radio=btn('Radyo denetimleri','radio',()=>toggle('v-radio',radio),true);
+ header.append(radio);
+ const popups=()=>[['v-tools',tools],['v-layouts',layouts],['v-extra',extra],['v-radio',radio]];
+ function toggle(cls,control){
+   let open=!body.classList.contains(cls);close();
+   body.classList.toggle(cls,open);control.setAttribute('aria-expanded',open);
+ }
+ function close(){
+   for(const [cls,b] of popups()){body.classList.remove(cls);b.setAttribute('aria-expanded','false')}
+   all('.v-open').forEach(n=>{n.classList.remove('v-open');n.querySelector('.v-more')?.setAttribute('aria-expanded','false')});
+ }
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ document.addEventListener('click',e=>{
+   if(!e.target.closest('.v-btn,.v-more,.pin-search-row,.studio-top-controls,.brand-stage-actions,.ch-card'))close();
+   if(e.target.closest('.layout-seg button,.card-act-btn,.brand-stage-actions button'))setTimeout(close);
+   if(e.target.closest('.view-btn'))body.classList.remove('v-list');
+ },true);
+ function topOfPage(){window.scrollTo(0,0);q('#stageWrap').scrollTop=0}
+ function home(m){
+   close();body.classList.remove('v-program');
+   if(media!==m||activeCat!=='Tümü')switchMedia(m);
+   sync();topOfPage();
+ }
+ function showGuide(){
+   if(body.classList.contains('v-program'))return home('tv');
+   home('tv');body.classList.add('v-program');fillGuide();sync();
+   topOfPage();
+ }
+ function channelsTab(){
+   close();body.classList.remove('v-program');
+   if(q('#workspace').classList.contains('panel-collapsed'))q('#btnPanelToggle').click();
+   q('#gridPanel').scrollIntoView({block:'start'});q('#searchInput').focus({preventScroll:true});
+ }
+ for(const host of [nav,bottom]){
+   const dock=host===bottom;
+   for(const [id,name,icon,fn] of [
+     ['tv',dock?'TV':'Canlı TV','tv',()=>home('tv')],
+     ['guide','Rehber','guide',showGuide],
+     ['radio','Radyo','radio',()=>home('radio')],
+     ['fav','Favoriler','star',()=>{home(media);q('.bottom-nav [data-nav="fav"]').click();q('#gridPanel').scrollIntoView({block:'start'})}]
+   ]){const n=btn(name,icon,fn);n.dataset.page=id;host.append(n)}
+   if(dock)host.append(btn('Kanallar','search',channelsTab));
+ }
+ q('.quick-title').textContent='Hızlı erişim';
+ q('#quickBar').setAttribute('aria-label','Hızlı erişim');
+ const guideTop=el('div','v-heading');guideTop.append(el('strong','','Yayın akışı'),btn('Kapat','close',()=>home('tv'),true));
+ const table=el('div','v-table');guide.append(guideTop,table);
+ function fillGuide(){
+   const y=table.scrollTop,frag=document.createDocumentFragment();
+   for(const title of ['Kanal','Şimdi','Sonra'])frag.append(el('b','',title));
+   for(const ch of channels.filter(c=>!hiddenSet('tv').has(c.url))){
+     const now=epgNow(ch);
+     const n=btn(ch.name,null,()=>{home('tv');loadItem(ch)});
+     n.prepend(logoBoxFor(ch,'v-logo'));frag.append(n);
+     for(const p of [now?.p,now?.next]){
+       const cell=el('button','v-cell',p?.title||'Bilgi yok');
+       if(p)cell.append(el('small','',fmtRange(p)));
+       cell.onclick=()=>window.__tvzShowInfo(ch,cell);frag.append(cell);
+     }
+   }
+   table.replaceChildren(frag);table.scrollTop=y;
+ }
+ let lastData;
+ function sync(){
+   const tv=media==='tv',multi=tv&&layout!=='1',program=body.classList.contains('v-program')&&tv;
+   if(!tv)body.classList.remove('v-program');
+   body.classList.toggle('v-multi',multi);body.classList.toggle('v-audio',!tv);
+   const key=program?'guide':activeCat==='Favoriler'?'fav':media;
+   all('[data-page]').forEach(b=>b.classList.toggle('current',b.dataset.page===key));
+   const visible=visibleSlotsFor(layout).map(i=>slots[i]);
+   const playing=tv ? slots[activeSlot]?.item : bg.item;
+   const stamp=[media,layout,activeSlot,playing?.url,...visible.map(s=>s.item?.url+':'+s.muted)].join('|');
+   for(const quick of all('#quickRail .quick-card'))quick.classList.toggle('active',quick.dataset.url===playing?.url);
+   if(target.dataset.stamp!==stamp){
+     for(const card of all('.ch-card')){
+       const hit=multi&&visible.find(s=>s.item?.url===card.dataset.key);
+       card.classList.toggle('inuse',!!hit || card.dataset.key===playing?.url);
+       if(hit)card.dataset.screen='E'+(hit.idx+1);else delete card.dataset.screen;
+     }
+     target.dataset.stamp=stamp;target.replaceChildren();
+     if(multi){
+       for(const s of visible){
+         const n=btn('E'+(s.idx+1),s.muted?'mute':'volume',()=>{selectSlot(s.idx);sync()});
+         n.title=s.item?.name||'Boş ekran';n.classList.toggle('current',s.idx===activeSlot);target.append(n);
+       }
+       target.append(el('strong','',slots[activeSlot]?.item?.name||'Kanal seçin'));
+     }
+   }
+   if(program&&lastData!==epg){lastData=epg;fillGuide()}
+ }
+ function decorate(){
+   delete target.dataset.stamp;
+   for(const card of all('.ch-card')){
+     if(card.querySelector('.v-more'))continue;
+     const more=btn('Kanal işlemleri',null,e=>{
+       e.preventDefault();e.stopPropagation();const open=!card.classList.contains('v-open');close();
+       card.classList.toggle('v-open',open);more.setAttribute('aria-expanded',open);
+       if(open)card.scrollIntoView({block:'nearest'});
+     });
+     more.className='v-more';more.textContent='•••';card.append(more);
+   }
+ }
+ for(const s of slots)s.el.append(el('span','v-eid','E'+(s.idx+1)));
+ body.classList.add('v-list');
+ new MutationObserver(decorate).observe(grid,{childList:true});
+ new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:['data-layout','class']});
+ decorate();sync();setInterval(sync,700);
+ setInterval(()=>{if(body.classList.contains('v-program'))fillGuide()},60000);
+ const timers=new WeakMap();
+ const history=btn('Geçmiş','clock',()=>{home(media);q('.bottom-nav [data-nav="recent"]').click();q('#gridPanel').scrollIntoView({block:'start'})});
+
+ const toolGroup=el('div','v-tool-group');
+ toolGroup.setAttribute('role','group');
+ toolGroup.setAttribute('aria-label','Kanal yönetimi');
+ for(const selector of ['#btnPinToggle','#btnPresets','#btnNewGroup','#btnResetGroups','#btnGrouped']){
+   const button=row.querySelector(selector);
+   if(button)toolGroup.append(button);
+ }
+ const view=row.querySelector('.panel-view-row');
+ view.append(history);
+ row.append(toolGroup,view);
+ tools.setAttribute('aria-expanded','false');
+ // Native title bubbles are unavailable on most touch screens.
+ const hint=el('div','v-hint');
+ hint.setAttribute('role','tooltip');
+ if(hint.showPopover)hint.setAttribute('popover','manual');
+ let pendingHint,hideTimer,press,hoverButton,blockClick=false;
+ function dismissHint(){
+   clearTimeout(pendingHint);clearTimeout(hideTimer);
+   if(hint.isConnected)hint.remove();
+   hoverButton=null;
+ }
+ function showHint(button){
+   if(!button.isConnected || !button.getClientRects().length)return false;
+   const text=button.getAttribute('aria-label')||button.title||button.innerText;
+   if(!text.trim())return false;
+   hint.textContent=text.replace(/\s*(?:· Kısayol \d|\(Ctrl\+Alt\+\w\))$/,'');
+   const box=button.getBoundingClientRect();
+   (document.fullscreenElement||document.webkitFullscreenElement||body).append(hint);
+   if(hint.showPopover)hint.showPopover();
+   const x=box.left+(box.width-hint.offsetWidth)/2;
+   const above=box.top-hint.offsetHeight-12;
+   hint.style.left=Math.max(8,Math.min(x,innerWidth-hint.offsetWidth-8))+'px';
+   hint.style.top=Math.max(8,Math.min(above>=8?above:box.bottom+12,innerHeight-hint.offsetHeight-8))+'px';
+   return true;
+ }
+ window.addEventListener('pointerdown',e=>{
+   dismissHint();press=null;blockClick=false;
+   const button=e.target.closest('button');
+   if(!button||!e.isPrimary||e.pointerType==='mouse'||e.button!==0)return;
+   press={id:e.pointerId,x:e.clientX,y:e.clientY,button};
+   pendingHint=setTimeout(()=>{
+     blockClick=showHint(button);
+     button.closest('.tile')?.dispatchEvent(new Event('playeroverlayrequest'));
+   },400);
+ },true);
+ window.addEventListener('pointermove',e=>{
+   if(press?.id===e.pointerId && Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){
+     press=null;dismissHint();
+   }
+ },true);
+ window.addEventListener('pointerup',e=>{
+   if(press?.id!==e.pointerId)return;
+   clearTimeout(pendingHint);press=null;
+   hideTimer=setTimeout(dismissHint,1600);
+ },true);
+ window.addEventListener('pointercancel',()=>{press=null;dismissHint()},true);
+ window.addEventListener('contextmenu',e=>{
+   if(press?.button.contains(e.target)||(blockClick&&e.target.closest('button')))e.preventDefault();
+ },true);
+ // Run before the existing delegated click handlers, including destructive actions.
+ window.addEventListener('click',e=>{
+   if(blockClick&&e.detail>0){blockClick=false;e.preventDefault();e.stopImmediatePropagation()}
+ },true);
+ document.addEventListener('pointerover',e=>{
+   const button=e.target.closest('button');
+   if(e.pointerType!=='mouse'||e.buttons||!button||button===hoverButton||button.title||!button.getAttribute('aria-label'))return;
+   dismissHint();hoverButton=button;
+   pendingHint=setTimeout(()=>showHint(button),400);
+ },true);
+ document.addEventListener('pointerout',e=>{
+   if(hoverButton&&!hoverButton.contains(e.relatedTarget))dismissHint();
+ },true);
+ document.addEventListener('scroll',dismissHint,true);
+ window.addEventListener('resize',dismissHint);
+ document.addEventListener('fullscreenchange',dismissHint);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissHint()});
+ document.addEventListener('scroll',e=>{
+   const n=e.target===document?document.scrollingElement:e.target;
+   if(!n?.classList)return;
+   n.classList.add('v-scroll');clearTimeout(timers.get(n));
+   timers.set(n,setTimeout(()=>n.classList.remove('v-scroll'),1100));
+ },true);
 })();
 
 </script>
