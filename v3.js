@@ -26,13 +26,20 @@
  }
  function close(){
    for(const [cls,b] of popups()){body.classList.remove(cls);b.setAttribute('aria-expanded','false')}
-   all('.v-open').forEach(n=>{n.classList.remove('v-open');n.querySelector('.v-more')?.setAttribute('aria-expanded','false')});
+   all('.v-open').forEach(n=>{
+     n.classList.remove('v-open');
+     n.querySelector('.v-more')?.setAttribute('aria-expanded','false');
+     if(body.classList.contains('v-list'))window.setCardActionsCompact(n,true);
+   });
  }
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  document.addEventListener('click',e=>{
    if(!e.target.closest('.v-btn,.v-more,.pin-search-row,.studio-top-controls,.brand-stage-actions,.ch-card'))close();
    if(e.target.closest('.layout-seg button,.card-act-btn,.brand-stage-actions button'))setTimeout(close);
-   if(e.target.closest('.view-btn'))body.classList.remove('v-list');
+   if(e.target.closest('.view-btn') && body.classList.contains('v-list')){
+     body.classList.remove('v-list');
+     all('.ch-card').forEach(card=>window.setCardActionsCompact(card,false));
+   }
  },true);
  function topOfPage(){window.scrollTo(0,0);q('#stageWrap').scrollTop=0}
  function home(m){
@@ -106,6 +113,7 @@
      }
    }
    if(program&&lastData!==epg){lastData=epg;fillGuide()}
+   if(!program && table.childElementCount && ecoEnabled())table.replaceChildren();
  }
  function decorate(){
    delete target.dataset.stamp;
@@ -114,7 +122,7 @@
      const more=btn('Kanal işlemleri',null,e=>{
        e.preventDefault();e.stopPropagation();const open=!card.classList.contains('v-open');close();
        card.classList.toggle('v-open',open);more.setAttribute('aria-expanded',open);
-       if(open)card.scrollIntoView({block:'nearest'});
+       if(open){window.setCardActionsCompact(card,false);card.scrollIntoView({block:'nearest'})}
      });
      more.className='v-more';more.textContent='•••';card.append(more);
    }
@@ -124,7 +132,10 @@
  new MutationObserver(decorate).observe(grid,{childList:true});
  new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:['data-layout','class']});
  decorate();sync();setInterval(sync,700);
- setInterval(()=>{if(body.classList.contains('v-program'))fillGuide()},60000);
+ setInterval(()=>{if(!document.hidden && body.classList.contains('v-program'))fillGuide()},60000);
+ document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden && body.classList.contains('v-program'))fillGuide();
+ });
  const timers=new WeakMap();
  const history=btn('Geçmiş','clock',()=>{home(media);q('.bottom-nav [data-nav="recent"]').click();q('#gridPanel').scrollIntoView({block:'start'})});
 

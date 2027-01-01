@@ -1,5 +1,9 @@
 /* Important layer wins over legacy visual overrides without changing the player. */
 @layer tv3 {
+#optEco{background:#242b38;color:#fff;border:1px solid #485267;border-radius:9px;padding:8px;flex:none}
+body.eco :is(.tile-controls,.tile-float,.tile-btn,.quick-card,.ch-card,.group-head,.topbar,.v-bottom,.fs-channel-strip,.card-act-btn){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+body.eco.v-list:not(.sort-mode) .ch-card{content-visibility:auto;contain-intrinsic-block-size:auto 50px}
+.logo-box img.lb-img[hidden]{display:block!important;opacity:0!important}
 .v-hint{position:fixed;inset:auto;margin:0;z-index:2147483647;max-width:min(270px,calc(100vw - 16px));padding:9px 13px;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 5px 20px #0007;background:#252c3b;color:#fff;font:600 14px/1.35 system-ui;text-align:center;overflow-wrap:anywhere;pointer-events:none}
 @media(any-pointer:coarse){button,button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 .logo-box:not(:has(.lb-img:not([hidden]))) .logo-fallback{display:flex!important;align-items:center!important;justify-content:center!important;background:#35435c!important;color:white!important;font-weight:700!important}
@@ -228,5 +232,22 @@ body:not(.v-tools) .pin-search-row>:not(.search):not(#v-tools):not(#pinBody):not
 .v-guide{padding:9px!important}
 }
 @media(max-height:500px) and (orientation:landscape){.v-bottom{display:none!important}.topbar{height:48px!important;min-height:48px!important}}
+/* Landscape tablets have room for a separate scrolling channel panel. */
+@media (orientation:landscape) and (min-width:740px) and (max-width:1100px) and (min-height:501px){
+ .topbar{height:58px!important;min-height:58px!important;padding:0 10px!important;gap:5px!important}
+ .v-nav{display:flex!important;gap:2px}
+ .v-nav .ic,.v-bottom,.topbar>.v-btn span{display:none!important}
+ .v-nav .v-btn{font-size:14px;padding:0 8px}
+ .topbar #btnPanelToggle{display:inline-flex!important}
+ #brandHome{margin-right:4px!important}
+ #workspace{display:grid!important;grid-template-areas:"stage grid"!important;grid-template-columns:minmax(0,1fr) clamp(276px,32vw,335px)!important;grid-template-rows:minmax(0,1fr)!important;gap:14px!important;padding:10px 12px!important;min-height:0!important;height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important;overflow:hidden!important}
+ #workspace.panel-collapsed{grid-template-areas:"stage"!important;grid-template-columns:minmax(0,1fr)!important}
+ #workspace #stageWrap,#workspace #gridPanel{height:100%!important;min-height:0!important;max-height:100%!important;width:100%!important;overflow:auto!important;overscroll-behavior:contain}
+ #workspace #stageWrap{grid-area:stage!important}
+ #workspace #gridPanel{grid-area:grid!important}
+ .v-list :is(.group-body,#tileGrid.flat){grid-template-columns:minmax(0,1fr)!important}
+ .quick-card{flex-basis:88px!important;height:80px!important}
+ .quick-name{font-size:12px!important}
+}
 body:has(:fullscreen) .v-bottom{display:none!important}
 }

@@ -3268,6 +3268,10 @@ body.design-preview .under-stage-two #studioEpg {display:block!important}
 </style>
   <style>/* Important layer wins over legacy visual overrides without changing the player. */
 @layer tv3 {
+#optEco{background:#242b38;color:#fff;border:1px solid #485267;border-radius:9px;padding:8px;flex:none}
+body.eco :is(.tile-controls,.tile-float,.tile-btn,.quick-card,.ch-card,.group-head,.topbar,.v-bottom,.fs-channel-strip,.card-act-btn){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+body.eco.v-list:not(.sort-mode) .ch-card{content-visibility:auto;contain-intrinsic-block-size:auto 50px}
+.logo-box img.lb-img[hidden]{display:block!important;opacity:0!important}
 .v-hint{position:fixed;inset:auto;margin:0;z-index:2147483647;max-width:min(270px,calc(100vw - 16px));padding:9px 13px;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 5px 20px #0007;background:#252c3b;color:#fff;font:600 14px/1.35 system-ui;text-align:center;overflow-wrap:anywhere;pointer-events:none}
 @media(any-pointer:coarse){button,button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 .logo-box:not(:has(.lb-img:not([hidden]))) .logo-fallback{display:flex!important;align-items:center!important;justify-content:center!important;background:#35435c!important;color:white!important;font-weight:700!important}
@@ -3496,11 +3500,28 @@ body:not(.v-tools) .pin-search-row>:not(.search):not(#v-tools):not(#pinBody):not
 .v-guide{padding:9px!important}
 }
 @media(max-height:500px) and (orientation:landscape){.v-bottom{display:none!important}.topbar{height:48px!important;min-height:48px!important}}
+/* Landscape tablets have room for a separate scrolling channel panel. */
+@media (orientation:landscape) and (min-width:740px) and (max-width:1100px) and (min-height:501px){
+ .topbar{height:58px!important;min-height:58px!important;padding:0 10px!important;gap:5px!important}
+ .v-nav{display:flex!important;gap:2px}
+ .v-nav .ic,.v-bottom,.topbar>.v-btn span{display:none!important}
+ .v-nav .v-btn{font-size:14px;padding:0 8px}
+ .topbar #btnPanelToggle{display:inline-flex!important}
+ #brandHome{margin-right:4px!important}
+ #workspace{display:grid!important;grid-template-areas:"stage grid"!important;grid-template-columns:minmax(0,1fr) clamp(276px,32vw,335px)!important;grid-template-rows:minmax(0,1fr)!important;gap:14px!important;padding:10px 12px!important;min-height:0!important;height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important;overflow:hidden!important}
+ #workspace.panel-collapsed{grid-template-areas:"stage"!important;grid-template-columns:minmax(0,1fr)!important}
+ #workspace #stageWrap,#workspace #gridPanel{height:100%!important;min-height:0!important;max-height:100%!important;width:100%!important;overflow:auto!important;overscroll-behavior:contain}
+ #workspace #stageWrap{grid-area:stage!important}
+ #workspace #gridPanel{grid-area:grid!important}
+ .v-list :is(.group-body,#tileGrid.flat){grid-template-columns:minmax(0,1fr)!important}
+ .quick-card{flex-basis:88px!important;height:80px!important}
+ .quick-name{font-size:12px!important}
+}
 body:has(:fullscreen) .v-bottom{display:none!important}
 }
 </style>
 </head>
-<body>
+<body class="v-list">
 
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></symbol>
@@ -3581,6 +3602,9 @@ body:has(:fullscreen) .v-bottom{display:none!important}
         </div>
         <label class="toggle-row"><span>Yedek kaynakları dene<small>Bir yayın açılmazsa aynı kanalın diğer doğrulanmış adresleri denenir.</small></span><input type="checkbox" id="optProxy" checked></label>
         <label class="toggle-row"><span>Son izlenenleri kaydet<small>İzlediğiniz kanal/radyolar geçmişe eklenir.</small></span><input type="checkbox" id="optHistory" checked></label>
+        <label class="toggle-row"><span>Bellek tasarrufu<small id="ecoStatus"></small></span>
+          <select id="optEco" aria-label="Bellek tasarrufu"><option value="auto">Otomatik</option><option value="on">Açık</option><option value="off">Kapalı</option></select>
+        </label>
         <div class="field">
           <label for="sleepSel"><svg class="ic inline"><use href="#i-moon"/></svg> Uyku zamanlayıcı</label>
           <p class="hint">Süre sonunda tüm ekranlar ve arka plan radyosu durur.</p>
@@ -4317,6 +4341,33 @@ function refreshEpgRows(){
 }
 
 /* ================= ortak medya bağlama ================= */
+const ecoSelect = $('#optEco');
+ecoSelect.value = store.get('tv_eco','auto');
+const ecoEnabled = () => ecoSelect.value === 'on' ||
+  (ecoSelect.value === 'auto' && navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
+function bufferPolicy(enabled){
+  // Bound both time and bytes so even lower-bitrate streams stay small.
+  return enabled
+    ? {backBufferLength:8, maxBufferLength:14, maxMaxBufferLength:24, maxBufferSize:12000000}
+    : {backBufferLength:30, maxBufferLength:24};
+}
+function syncEco(){
+  const enabled=ecoEnabled();
+  document.body.classList.toggle('eco',enabled);
+  $('#ecoStatus').textContent=(enabled?'Etkin. ':'Devre dışı. ')+
+    'Otomatik mod, tarayıcı 4 GB veya daha az bellek bildirirse açılır. Yayın arabelleğini kısaltır.';
+}
+syncEco();
+ecoSelect.onchange=()=>{
+  store.set('tv_eco',ecoSelect.value);
+  syncEco();
+  // Update running HLS instances without restarting playback or recordings.
+  for(const stream of [...slots,bg]){
+    if(!stream.hls)continue;
+    const {maxBufferSize,maxMaxBufferLength}=Hls.DefaultConfig;
+    Object.assign(stream.hls.config,{maxBufferSize,maxMaxBufferLength},bufferPolicy(ecoEnabled()));
+  }
+};
 function attachMedia(video, src, handlers){
   handlers = handlers || {};
   let hls = null, recovered = false;
@@ -4328,7 +4379,7 @@ function attachMedia(video, src, handlers){
   if (!src){ fail({ empty:true }); return null; }
   if (isHlsSrc(src) && window.Hls && Hls.isSupported()){
     hls = new Hls({
-      enableWorker: true, lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 24,
+      enableWorker: true, lowLatencyMode: false, ...bufferPolicy(ecoEnabled()),
       capLevelToPlayerSize: video !== bgVideo,
       manifestLoadingTimeOut: 20000, manifestLoadingMaxRetry: 1,
       levelLoadingTimeOut: 20000, levelLoadingMaxRetry: 1,
@@ -5149,11 +5200,15 @@ function updateTileProgress(slot){
       }
     }
   } catch(e){}
+  if(endTxt==='--:--' && v.seekable.length){
+    const span=v.seekable.end(v.seekable.length-1)-v.seekable.start(0);
+    if(span>0)endTxt=fmtDur(span);
+  }
   slot.progFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
-  if (slot.timeCurEl) slot.timeCurEl.textContent = curTxt;
-  else if (slot.timeEl) slot.timeEl.textContent = curTxt;
-  if (slot.timeDurEl) slot.timeDurEl.textContent = endTxt || '';
-  else if (slot.progEnd) slot.progEnd.textContent = endTxt;
+  const elapsed=slot.timeCurEl || slot.timeEl;
+  if (elapsed && elapsed.textContent!==curTxt) elapsed.textContent=curTxt;
+  if (slot.timeDurEl && slot.timeDurEl.textContent!==endTxt) slot.timeDurEl.textContent=endTxt;
+  if (slot.progEnd && slot.progEnd.textContent!==endTxt) slot.progEnd.textContent=endTxt;
   if (slot.progressEl) slot.progressEl.classList.toggle('is-live', !endTxt);
 }
 function seekSlot(slot, delta){
@@ -5575,7 +5630,7 @@ function logoBoxFor(ch, cls){
     const img = document.createElement('img');
     img.className = 'lb-img';
     img.hidden = true;
-    img.alt = ''; img.loading = 'eager'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
     img.onload = () => { if (img.naturalWidth >= 8 && img.naturalHeight >= 8) img.hidden = false; else img.onerror(); };
     img.onerror = () => {
       if (img.dataset.triedRaw !== '1' && raw && raw !== url){ img.dataset.triedRaw='1'; img.src = raw; return; }
@@ -6508,10 +6563,13 @@ $('#sleepSel').onchange = e => {
 };
 
 /* ================= arama & gezinme ================= */
+let searchDelay;
 $('#searchInput').addEventListener('input', e => {
   query = e.target.value.trim();
   $('#clearSearch').classList.toggle('hidden', !query);
-  render();
+  clearTimeout(searchDelay);
+  if(query && ecoEnabled()) searchDelay=setTimeout(render,120);
+  else render();
 });
 $('#clearSearch').onclick = () => { $('#searchInput').value = ''; query = ''; $('#clearSearch').classList.add('hidden'); render(); };
 function goHome(){
@@ -7352,6 +7410,10 @@ function resetChannelPanel(){
   let customUrls=new Set();
   try{customUrls=new Set(JSON.parse(store.get('tv_custom_quick','[]')));}catch(_){ /* Ignore malformed local data. */ }
   function fill(){
+    if(!stage.matches(':fullscreen,.stage-fake-full')){
+      if(rail.childElementCount)rail.replaceChildren();
+      return;
+    }
     const all=getAll().filter(c=>!hiddenSet().has(c.url));
     let items=all;
     if(mode==='custom') items=all.filter(ch=>customUrls.has(ch.url));
@@ -7382,6 +7444,12 @@ function resetChannelPanel(){
     fill();
   });
   new MutationObserver(fill).observe(q('#tileGrid'),{childList:true});
+  document.addEventListener('fullscreenchange',fill);
+  let fakeFull=stage.classList.contains('stage-fake-full');
+  new MutationObserver(()=>{
+    const next=stage.classList.contains('stage-fake-full');
+    if(fakeFull!==next){fakeFull=next;fill()}
+  }).observe(stage,{attributes:true,attributeFilter:['class']});
   fill();
   const placeOnActiveTile=()=>{
     const tile=slots?.[activeSlot]?.el || null;
@@ -7543,7 +7611,9 @@ document.addEventListener('fullscreenchange',()=>{
   const q=(s,r=document)=>r.querySelector(s);
   const qa=(s,r=document)=>[...r.querySelectorAll(s)];
 
+  const cardItems=new WeakMap();
   function findCh(card){
+    if(cardItems.has(card))return cardItems.get(card);
     const url = card?.dataset?.key || card?.dataset?.url || '';
     if(!url) return null;
     const list = (typeof channels!=='undefined' && channels ? channels : []).concat(typeof radios!=='undefined' && radios ? radios : []);
@@ -7589,7 +7659,9 @@ document.addEventListener('fullscreenchange',()=>{
     info:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>'
   };
 
-  window.addChannelActions = function(card,ch){
+  window.addChannelActions = function(card,ch,compact=document.body.classList.contains('v-list')){
+    cardItems.set(card,ch);
+    card.querySelector('.card-actions-v67')?.remove();
     const hid=isHiddenCh(ch);
     const b=document.createElement('div');
     b.className='card-actions-v67'; b.dataset.v70='1';
@@ -7600,10 +7672,17 @@ document.addEventListener('fullscreenchange',()=>{
     btn.onclick=e=>{ e.preventDefault(); e.stopPropagation(); fn(ch,btn,card); refreshStates(card); };
       return btn;
     };
+    const favorite=mk('Favori',SVGS.fav,c=>toggleFav(c));
+    if(compact){
+      b.append(favorite);
+      card.append(b);
+      refreshStates(card);
+      return;
+    }
     b.appendChild(mk('G/E ata',SVGS.assign,openAssignment));
     b.appendChild(mk(hid?'Geri yükle':'Gizle', hid?SVGS.restore:SVGS.hide, (c)=>{ try{ if(isHiddenCh(c)){ if(typeof restoreItem==='function') restoreItem(c); } else if(typeof hideItem==='function') hideItem(c); }catch(_){} }));
     b.appendChild(mk('Sil', SVGS.del, (c)=>{ try{ if(typeof hideItem==='function') hideItem(c, {msg:'Kanal silindi', undoMsg:'Silme geri alındı'}); }catch(_){} }));
-    b.appendChild(mk('Favori', SVGS.fav, (c)=>{ try{ if(typeof toggleFav==='function') toggleFav(c); }catch(_){} }));
+    b.appendChild(favorite);
     b.appendChild(mk('Hususi', '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>', (c,btn)=>{
       window.customChannels.toggle(c.url);
     }));
@@ -7614,6 +7693,10 @@ document.addEventListener('fullscreenchange',()=>{
     }));
     card.appendChild(b);
     refreshStates(card);
+  };
+  window.setCardActionsCompact=(card,compact)=>{
+    const ch=findCh(card);
+    if(ch)window.addChannelActions(card,ch,compact);
   };
   qa('.ch-card').forEach(card=>{const ch=findCh(card); if(ch) window.addChannelActions(card,ch);});
   document.addEventListener('favoriteschange',()=>qa('.ch-card').forEach(refreshStates));
@@ -7751,26 +7834,6 @@ document.addEventListener('fullscreenchange',()=>{
 
 })();
 
-/* tv_v82_progfix */
-(()=>{
-  setInterval(()=>{
-    try{
-      (typeof slots!=='undefined'?slots:[]).forEach(s=>{
-        if(!s || !s.item || !s.video) return;
-        try{ if(typeof updateTileProgress==='function') updateTileProgress(s); }catch(_){ }
-        try{
-          const v=s.video;
-          if(s.progEnd){
-            const endTxt=(s.timeDurEl && s.timeDurEl.textContent && s.timeDurEl.textContent!=='--:--') ? s.timeDurEl.textContent : '';
-            if(endTxt) s.progEnd.textContent=endTxt;
-            else if(isFinite(v.duration) && v.duration>0) s.progEnd.textContent=fmtDur(v.duration);
-            else if(v.seekable && v.seekable.length){ const a=v.seekable.start(0), b=v.seekable.end(v.seekable.length-1); if(b>a) s.progEnd.textContent=fmtDur(b-a); }
-          }
-        }catch(_){ }
-      });
-    }catch(_){ }
-  }, 700);
-})();
 
 /* tv_v91_popups: 5s + second press + outside click + Esc behaviors, pinned EPG info, panel order, defaults */
 (()=>{
@@ -8242,7 +8305,7 @@ document.addEventListener('fullscreenchange',()=>{
     });}catch(_){ }
   }
   const addRecords=()=>{addGlobalRecordButton();addTileRecordButtons();};
-  addRecords();setTimeout(addRecords,700);setInterval(addRecords,1800);
+  addRecords();
   const keyHints={btnMuteAll:['Toplu sesi kapat/aç','M'],btnCloseAll:['Toplu kanalları kapat','X'],btnStageFull:['Tüm ekranları tam ekran yap','F'],btnChannelGuide:['Seçili kanalın yayın listesi','G']};
   Object.entries(keyHints).forEach(([id,[label,key]])=>{const b=q('#'+id);if(b)b.title=label+' (Ctrl+Alt+'+key+')';});
   function bindHorizontalWheel(el){
@@ -8254,7 +8317,7 @@ document.addEventListener('fullscreenchange',()=>{
     },{passive:false});
   }
   const bindRails=()=>{qa('.stage-bottom-toggles .strip-rail,#quickBar .quick-rail').forEach(bindHorizontalWheel);};
-  bindRails();setInterval(bindRails,1200);
+  bindRails();
   document.addEventListener('keydown',e=>{
     const tag=document.activeElement?.tagName||'';
     if(/INPUT|TEXTAREA|SELECT/.test(tag)||!e.ctrlKey||!e.altKey||e.shiftKey)return;
@@ -8295,13 +8358,20 @@ document.addEventListener('fullscreenchange',()=>{
  }
  function close(){
    for(const [cls,b] of popups()){body.classList.remove(cls);b.setAttribute('aria-expanded','false')}
-   all('.v-open').forEach(n=>{n.classList.remove('v-open');n.querySelector('.v-more')?.setAttribute('aria-expanded','false')});
+   all('.v-open').forEach(n=>{
+     n.classList.remove('v-open');
+     n.querySelector('.v-more')?.setAttribute('aria-expanded','false');
+     if(body.classList.contains('v-list'))window.setCardActionsCompact(n,true);
+   });
  }
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  document.addEventListener('click',e=>{
    if(!e.target.closest('.v-btn,.v-more,.pin-search-row,.studio-top-controls,.brand-stage-actions,.ch-card'))close();
    if(e.target.closest('.layout-seg button,.card-act-btn,.brand-stage-actions button'))setTimeout(close);
-   if(e.target.closest('.view-btn'))body.classList.remove('v-list');
+   if(e.target.closest('.view-btn') && body.classList.contains('v-list')){
+     body.classList.remove('v-list');
+     all('.ch-card').forEach(card=>window.setCardActionsCompact(card,false));
+   }
  },true);
  function topOfPage(){window.scrollTo(0,0);q('#stageWrap').scrollTop=0}
  function home(m){
@@ -8375,6 +8445,7 @@ document.addEventListener('fullscreenchange',()=>{
      }
    }
    if(program&&lastData!==epg){lastData=epg;fillGuide()}
+   if(!program && table.childElementCount && ecoEnabled())table.replaceChildren();
  }
  function decorate(){
    delete target.dataset.stamp;
@@ -8383,7 +8454,7 @@ document.addEventListener('fullscreenchange',()=>{
      const more=btn('Kanal işlemleri',null,e=>{
        e.preventDefault();e.stopPropagation();const open=!card.classList.contains('v-open');close();
        card.classList.toggle('v-open',open);more.setAttribute('aria-expanded',open);
-       if(open)card.scrollIntoView({block:'nearest'});
+       if(open){window.setCardActionsCompact(card,false);card.scrollIntoView({block:'nearest'})}
      });
      more.className='v-more';more.textContent='•••';card.append(more);
    }
@@ -8393,7 +8464,10 @@ document.addEventListener('fullscreenchange',()=>{
  new MutationObserver(decorate).observe(grid,{childList:true});
  new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:['data-layout','class']});
  decorate();sync();setInterval(sync,700);
- setInterval(()=>{if(body.classList.contains('v-program'))fillGuide()},60000);
+ setInterval(()=>{if(!document.hidden && body.classList.contains('v-program'))fillGuide()},60000);
+ document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden && body.classList.contains('v-program'))fillGuide();
+ });
  const timers=new WeakMap();
  const history=btn('Geçmiş','clock',()=>{home(media);q('.bottom-nav [data-nav="recent"]').click();q('#gridPanel').scrollIntoView({block:'start'})});
 
