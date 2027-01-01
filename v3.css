@@ -120,7 +120,8 @@ body:not(.v-tools) .pin-search-row>:not(.search):not(#v-tools):not(#pinBody):not
 .v-list .card-logo{position:relative!important;inset:auto!important;margin:0!important;width:46px!important;height:46px!important;grid-area:1/1!important;transform:none!important}
 .v-list .card-logo .lb-img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;padding:3px!important}
 .v-list .card-act-btn{color:#aab5c7!important}
-.v-list .card-act-btn.on{color:#ffd779!important}
+.ch-card .card-act-btn.on-fav,#stage .tile-btn.fav.on{color:#ffd779!important}
+.ch-card .card-act-btn.on-fav svg path{fill:currentColor!important;stroke:currentColor!important}
 .v-list .ch-card:has(.card-moves:not(:empty)) .card-moves{grid-area:3/1/4/-1}
 .v-program #stage:not(:fullscreen){max-height:36vh!important;aspect-ratio:auto!important}
 .v-program #stage .tile video{object-fit:contain!important}
