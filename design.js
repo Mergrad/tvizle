@@ -514,6 +514,10 @@
   let customUrls=new Set();
   try{customUrls=new Set(JSON.parse(store.get('tv_custom_quick','[]')));}catch(_){ /* Ignore malformed local data. */ }
   function fill(){
+    if(!stage.matches(':fullscreen,.stage-fake-full')){
+      if(rail.childElementCount)rail.replaceChildren();
+      return;
+    }
     const all=getAll().filter(c=>!hiddenSet().has(c.url));
     let items=all;
     if(mode==='custom') items=all.filter(ch=>customUrls.has(ch.url));
@@ -544,6 +548,12 @@
     fill();
   });
   new MutationObserver(fill).observe(q('#tileGrid'),{childList:true});
+  document.addEventListener('fullscreenchange',fill);
+  let fakeFull=stage.classList.contains('stage-fake-full');
+  new MutationObserver(()=>{
+    const next=stage.classList.contains('stage-fake-full');
+    if(fakeFull!==next){fakeFull=next;fill()}
+  }).observe(stage,{attributes:true,attributeFilter:['class']});
   fill();
   const placeOnActiveTile=()=>{
     const tile=slots?.[activeSlot]?.el || null;
@@ -705,7 +715,9 @@ document.addEventListener('fullscreenchange',()=>{
   const q=(s,r=document)=>r.querySelector(s);
   const qa=(s,r=document)=>[...r.querySelectorAll(s)];
 
+  const cardItems=new WeakMap();
   function findCh(card){
+    if(cardItems.has(card))return cardItems.get(card);
     const url = card?.dataset?.key || card?.dataset?.url || '';
     if(!url) return null;
     const list = (typeof channels!=='undefined' && channels ? channels : []).concat(typeof radios!=='undefined' && radios ? radios : []);
@@ -751,7 +763,9 @@ document.addEventListener('fullscreenchange',()=>{
     info:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>'
   };
 
-  window.addChannelActions = function(card,ch){
+  window.addChannelActions = function(card,ch,compact=document.body.classList.contains('v-list')){
+    cardItems.set(card,ch);
+    card.querySelector('.card-actions-v67')?.remove();
     const hid=isHiddenCh(ch);
     const b=document.createElement('div');
     b.className='card-actions-v67'; b.dataset.v70='1';
@@ -762,10 +776,17 @@ document.addEventListener('fullscreenchange',()=>{
     btn.onclick=e=>{ e.preventDefault(); e.stopPropagation(); fn(ch,btn,card); refreshStates(card); };
       return btn;
     };
+    const favorite=mk('Favori',SVGS.fav,c=>toggleFav(c));
+    if(compact){
+      b.append(favorite);
+      card.append(b);
+      refreshStates(card);
+      return;
+    }
     b.appendChild(mk('G/E ata',SVGS.assign,openAssignment));
     b.appendChild(mk(hid?'Geri yükle':'Gizle', hid?SVGS.restore:SVGS.hide, (c)=>{ try{ if(isHiddenCh(c)){ if(typeof restoreItem==='function') restoreItem(c); } else if(typeof hideItem==='function') hideItem(c); }catch(_){} }));
     b.appendChild(mk('Sil', SVGS.del, (c)=>{ try{ if(typeof hideItem==='function') hideItem(c, {msg:'Kanal silindi', undoMsg:'Silme geri alındı'}); }catch(_){} }));
-    b.appendChild(mk('Favori', SVGS.fav, (c)=>{ try{ if(typeof toggleFav==='function') toggleFav(c); }catch(_){} }));
+    b.appendChild(favorite);
     b.appendChild(mk('Hususi', '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>', (c,btn)=>{
       window.customChannels.toggle(c.url);
     }));
@@ -776,6 +797,10 @@ document.addEventListener('fullscreenchange',()=>{
     }));
     card.appendChild(b);
     refreshStates(card);
+  };
+  window.setCardActionsCompact=(card,compact)=>{
+    const ch=findCh(card);
+    if(ch)window.addChannelActions(card,ch,compact);
   };
   qa('.ch-card').forEach(card=>{const ch=findCh(card); if(ch) window.addChannelActions(card,ch);});
   document.addEventListener('favoriteschange',()=>qa('.ch-card').forEach(refreshStates));
@@ -913,26 +938,6 @@ document.addEventListener('fullscreenchange',()=>{
 
 })();
 
-/* tv_v82_progfix */
-(()=>{
-  setInterval(()=>{
-    try{
-      (typeof slots!=='undefined'?slots:[]).forEach(s=>{
-        if(!s || !s.item || !s.video) return;
-        try{ if(typeof updateTileProgress==='function') updateTileProgress(s); }catch(_){ }
-        try{
-          const v=s.video;
-          if(s.progEnd){
-            const endTxt=(s.timeDurEl && s.timeDurEl.textContent && s.timeDurEl.textContent!=='--:--') ? s.timeDurEl.textContent : '';
-            if(endTxt) s.progEnd.textContent=endTxt;
-            else if(isFinite(v.duration) && v.duration>0) s.progEnd.textContent=fmtDur(v.duration);
-            else if(v.seekable && v.seekable.length){ const a=v.seekable.start(0), b=v.seekable.end(v.seekable.length-1); if(b>a) s.progEnd.textContent=fmtDur(b-a); }
-          }
-        }catch(_){ }
-      });
-    }catch(_){ }
-  }, 700);
-})();
 
 /* tv_v91_popups: 5s + second press + outside click + Esc behaviors, pinned EPG info, panel order, defaults */
 (()=>{
@@ -1404,7 +1409,7 @@ document.addEventListener('fullscreenchange',()=>{
     });}catch(_){ }
   }
   const addRecords=()=>{addGlobalRecordButton();addTileRecordButtons();};
-  addRecords();setTimeout(addRecords,700);setInterval(addRecords,1800);
+  addRecords();
   const keyHints={btnMuteAll:['Toplu sesi kapat/aç','M'],btnCloseAll:['Toplu kanalları kapat','X'],btnStageFull:['Tüm ekranları tam ekran yap','F'],btnChannelGuide:['Seçili kanalın yayın listesi','G']};
   Object.entries(keyHints).forEach(([id,[label,key]])=>{const b=q('#'+id);if(b)b.title=label+' (Ctrl+Alt+'+key+')';});
   function bindHorizontalWheel(el){
@@ -1416,7 +1421,7 @@ document.addEventListener('fullscreenchange',()=>{
     },{passive:false});
   }
   const bindRails=()=>{qa('.stage-bottom-toggles .strip-rail,#quickBar .quick-rail').forEach(bindHorizontalWheel);};
-  bindRails();setInterval(bindRails,1200);
+  bindRails();
   document.addEventListener('keydown',e=>{
     const tag=document.activeElement?.tagName||'';
     if(/INPUT|TEXTAREA|SELECT/.test(tag)||!e.ctrlKey||!e.altKey||e.shiftKey)return;

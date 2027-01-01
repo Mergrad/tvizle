@@ -508,6 +508,33 @@ function refreshEpgRows(){
 }
 
 /* ================= ortak medya bağlama ================= */
+const ecoSelect = $('#optEco');
+ecoSelect.value = store.get('tv_eco','auto');
+const ecoEnabled = () => ecoSelect.value === 'on' ||
+  (ecoSelect.value === 'auto' && navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
+function bufferPolicy(enabled){
+  // Bound both time and bytes so even lower-bitrate streams stay small.
+  return enabled
+    ? {backBufferLength:8, maxBufferLength:14, maxMaxBufferLength:24, maxBufferSize:12000000}
+    : {backBufferLength:30, maxBufferLength:24};
+}
+function syncEco(){
+  const enabled=ecoEnabled();
+  document.body.classList.toggle('eco',enabled);
+  $('#ecoStatus').textContent=(enabled?'Etkin. ':'Devre dışı. ')+
+    'Otomatik mod, tarayıcı 4 GB veya daha az bellek bildirirse açılır. Yayın arabelleğini kısaltır.';
+}
+syncEco();
+ecoSelect.onchange=()=>{
+  store.set('tv_eco',ecoSelect.value);
+  syncEco();
+  // Update running HLS instances without restarting playback or recordings.
+  for(const stream of [...slots,bg]){
+    if(!stream.hls)continue;
+    const {maxBufferSize,maxMaxBufferLength}=Hls.DefaultConfig;
+    Object.assign(stream.hls.config,{maxBufferSize,maxMaxBufferLength},bufferPolicy(ecoEnabled()));
+  }
+};
 function attachMedia(video, src, handlers){
   handlers = handlers || {};
   let hls = null, recovered = false;
@@ -519,7 +546,7 @@ function attachMedia(video, src, handlers){
   if (!src){ fail({ empty:true }); return null; }
   if (isHlsSrc(src) && window.Hls && Hls.isSupported()){
     hls = new Hls({
-      enableWorker: true, lowLatencyMode: false, backBufferLength: 30, maxBufferLength: 24,
+      enableWorker: true, lowLatencyMode: false, ...bufferPolicy(ecoEnabled()),
       capLevelToPlayerSize: video !== bgVideo,
       manifestLoadingTimeOut: 20000, manifestLoadingMaxRetry: 1,
       levelLoadingTimeOut: 20000, levelLoadingMaxRetry: 1,
@@ -1340,11 +1367,15 @@ function updateTileProgress(slot){
       }
     }
   } catch(e){}
+  if(endTxt==='--:--' && v.seekable.length){
+    const span=v.seekable.end(v.seekable.length-1)-v.seekable.start(0);
+    if(span>0)endTxt=fmtDur(span);
+  }
   slot.progFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
-  if (slot.timeCurEl) slot.timeCurEl.textContent = curTxt;
-  else if (slot.timeEl) slot.timeEl.textContent = curTxt;
-  if (slot.timeDurEl) slot.timeDurEl.textContent = endTxt || '';
-  else if (slot.progEnd) slot.progEnd.textContent = endTxt;
+  const elapsed=slot.timeCurEl || slot.timeEl;
+  if (elapsed && elapsed.textContent!==curTxt) elapsed.textContent=curTxt;
+  if (slot.timeDurEl && slot.timeDurEl.textContent!==endTxt) slot.timeDurEl.textContent=endTxt;
+  if (slot.progEnd && slot.progEnd.textContent!==endTxt) slot.progEnd.textContent=endTxt;
   if (slot.progressEl) slot.progressEl.classList.toggle('is-live', !endTxt);
 }
 function seekSlot(slot, delta){
@@ -1766,7 +1797,7 @@ function logoBoxFor(ch, cls){
     const img = document.createElement('img');
     img.className = 'lb-img';
     img.hidden = true;
-    img.alt = ''; img.loading = 'eager'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
     img.onload = () => { if (img.naturalWidth >= 8 && img.naturalHeight >= 8) img.hidden = false; else img.onerror(); };
     img.onerror = () => {
       if (img.dataset.triedRaw !== '1' && raw && raw !== url){ img.dataset.triedRaw='1'; img.src = raw; return; }
@@ -2699,10 +2730,13 @@ $('#sleepSel').onchange = e => {
 };
 
 /* ================= arama & gezinme ================= */
+let searchDelay;
 $('#searchInput').addEventListener('input', e => {
   query = e.target.value.trim();
   $('#clearSearch').classList.toggle('hidden', !query);
-  render();
+  clearTimeout(searchDelay);
+  if(query && ecoEnabled()) searchDelay=setTimeout(render,120);
+  else render();
 });
 $('#clearSearch').onclick = () => { $('#searchInput').value = ''; query = ''; $('#clearSearch').classList.add('hidden'); render(); };
 function goHome(){

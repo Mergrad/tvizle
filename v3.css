@@ -1,5 +1,9 @@
 /* Important layer wins over legacy visual overrides without changing the player. */
 @layer tv3 {
+#optEco{background:#242b38;color:#fff;border:1px solid #485267;border-radius:9px;padding:8px;flex:none}
+body.eco :is(.tile-controls,.tile-float,.tile-btn,.quick-card,.ch-card,.group-head,.topbar,.v-bottom,.fs-channel-strip,.card-act-btn){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+body.eco.v-list:not(.sort-mode) .ch-card{content-visibility:auto;contain-intrinsic-block-size:auto 50px}
+.logo-box img.lb-img[hidden]{display:block!important;opacity:0!important}
 .v-hint{position:fixed;inset:auto;margin:0;z-index:2147483647;max-width:min(270px,calc(100vw - 16px));padding:9px 13px;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 5px 20px #0007;background:#252c3b;color:#fff;font:600 14px/1.35 system-ui;text-align:center;overflow-wrap:anywhere;pointer-events:none}
 @media(any-pointer:coarse){button,button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 .logo-box:not(:has(.lb-img:not([hidden]))) .logo-fallback{display:flex!important;align-items:center!important;justify-content:center!important;background:#35435c!important;color:white!important;font-weight:700!important}

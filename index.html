@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="design.css?v=433">
   <link rel="stylesheet" href="v3.css">
 </head>
-<body>
+<body class="v-list">
 
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></symbol>
@@ -106,6 +106,9 @@
         </div>
         <label class="toggle-row"><span>Yedek kaynakları dene<small>Bir yayın açılmazsa aynı kanalın diğer doğrulanmış adresleri denenir.</small></span><input type="checkbox" id="optProxy" checked></label>
         <label class="toggle-row"><span>Son izlenenleri kaydet<small>İzlediğiniz kanal/radyolar geçmişe eklenir.</small></span><input type="checkbox" id="optHistory" checked></label>
+        <label class="toggle-row"><span>Bellek tasarrufu<small id="ecoStatus"></small></span>
+          <select id="optEco" aria-label="Bellek tasarrufu"><option value="auto">Otomatik</option><option value="on">Açık</option><option value="off">Kapalı</option></select>
+        </label>
         <div class="field">
           <label for="sleepSel"><svg class="ic inline"><use href="#i-moon"/></svg> Uyku zamanlayıcı</label>
           <p class="hint">Süre sonunda tüm ekranlar ve arka plan radyosu durur.</p>
