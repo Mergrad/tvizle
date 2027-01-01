@@ -196,6 +196,7 @@
     }
     document.removeEventListener('keydown', keys, true);
     strip?.remove();
+    if (owner) pokeUI();
     strip = null; owner = null;
   }
   function sync() {
@@ -302,8 +303,13 @@
   const interactive = 'button, input, select, summary, a, .quality-menu, .tile-progress, .tile-error, .tile-empty, .fs-channel-strip';
   const fullscreen = tile => document.fullscreenElement === tile ||
     document.webkitFullscreenElement === tile || tile.classList.contains('tile-theater');
+  let openedOnPress = null;
   function setVisible(tile, visible) {
     clearTimeout(timers.get(tile));
+    if (fullscreen(tile)) {
+      clearTimeout(uiTimer);
+      stage.classList.toggle('ui-on', visible);
+    }
     tile.classList.toggle('overlay-visible', visible);
     tile.dispatchEvent(new CustomEvent('playeroverlaychange', {detail: visible}));
     if (visible) timers.set(tile, setTimeout(() => {
@@ -333,18 +339,25 @@
     if (!tile || e.target.closest(interactive) || tile.classList.contains('is-empty')) return;
     if (Date.now() < suppressClickUntil) { e.stopImmediatePropagation(); return; }
     const slot = slots[Number(tile.dataset.slot)];
+    const alreadyOpened = openedOnPress === tile;
+    openedOnPress = null;
     if (slot) selectSlot(slot.idx);
-    if (stage.querySelector('.tile.overlay-managed.overlay-visible')) {
+    if (e.detail === 2 && slot){
+      e.stopImmediatePropagation();
+      toggleTileFullscreen(slot);
+      return;
+    }
+    if (alreadyOpened) {
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (fullscreen(tile) ? tile.classList.contains('overlay-visible') : stage.querySelector('.tile.overlay-managed.overlay-visible')) {
       stage.querySelectorAll('.tile.overlay-managed').forEach(item=>setVisible(item,false));
       stage.classList.remove('ui-on');
       e.stopImmediatePropagation();
       return;
     }
-    if (e.detail >= 2 && slot){
-      dblTapAction(slot, e.clientX);
-      e.stopImmediatePropagation();
-      return;
-    }
+    if (e.detail > 2) { e.stopImmediatePropagation(); return; }
     setVisible(tile, true);
     e.stopImmediatePropagation();
   }, true);
@@ -354,7 +367,13 @@
   }, true);
   stage.addEventListener('pointerdown', e => {
     const tile = e.target.closest('.tile.overlay-managed');
-    if (tile && e.target.closest(interactive)) setVisible(tile, true);
+    openedOnPress = null;
+    if (!tile) return;
+    if (e.target.closest(interactive)) setVisible(tile, true);
+    else if (fullscreen(tile) && e.pointerType === 'mouse' && e.button === 0 && !tile.classList.contains('overlay-visible')) {
+      openedOnPress = tile;
+      setVisible(tile, true);
+    }
   }, true);
   stage.addEventListener('focusin', e => {
     const tile = e.target.closest('.tile.overlay-managed');
@@ -433,6 +452,11 @@
     let favoriteUrls=new Set(); try{ favoriteUrls=typeof favSet==='function'?favSet():new Set(); }catch(_){ }
     const items = ((isRadio ? (typeof radios!=='undefined'?radios:[]) : (typeof channels!=='undefined'?channels:[])) || [])
       .filter(c => favoriteUrls.has(c.url) && !(typeof hiddenSet==='function' && hiddenSet(isRadio?'radio':'tv').has(c.url)));
+    const pool = isRadio ? radios : channels;
+    const recent = recentArr(isRadio?'radio':'tv');
+    const extras = pool.filter(c=>!favoriteUrls.has(c.url) && !hiddenSet(isRadio?'radio':'tv').has(c.url));
+    const rank = c=>recent.includes(c.url)?recent.indexOf(c.url):999;
+    items.push(...extras.sort((a,b)=>rank(a)-rank(b)).slice(0,Math.max(0,12-items.length)));
     const key = (isRadio?'r:':'t:') + items.map(c=>c.url+'|'+c.name).join('|');
     if (key !== quickKey) {
       quickKey = key;

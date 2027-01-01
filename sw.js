@@ -1,6 +1,6 @@
 // Tvizle service worker — app shell cache (sayfa + listeler)
-const CACHE = 'tvizle-v433';
-const ASSETS = ['design.css','design.js','./','index.html','style.css','app.js','channels-data.js','channels.json','radios-data.js','radios.json','epg-worker.js','vendor/hls.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+const CACHE = 'tvizle-v3-test4';
+const ASSETS = ['v3.css','v3.js','design.css','design.js','./','index.html','style.css','app.js','channels-data.js','channels.json','radios-data.js','radios.json','epg-worker.js','vendor/hls.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 ASSETS.push('vendor/lamejs.iife.js');
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

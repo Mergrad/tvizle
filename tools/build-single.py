@@ -37,6 +37,8 @@ def main():
     html = inline_script(html, r"radios-data\.js", read("radios-data.js"))
     html = inline_script(html, r"app\.js", read("app.js"))
     html = inline_script(html, r"design\.js", read("design.js"))
+    html = inline_script(html, r"v3\.js", read("v3.js"))
+    html = html.replace('<link rel="stylesheet" href="v3.css">', '<style>'+read("v3.css")+'</style>')
     html = re.sub(r'<link[^>]*rel="manifest"[^>]*>\s*', "", html, count=1)
     try:
         uri192 = data_uri("icons/icon-192.png")
