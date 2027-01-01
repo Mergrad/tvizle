@@ -3496,6 +3496,23 @@ body:not(.v-tools) .pin-search-row>:not(.search):not(#v-tools):not(#pinBody):not
 .v-guide{padding:9px!important}
 }
 @media(max-height:500px) and (orientation:landscape){.v-bottom{display:none!important}.topbar{height:48px!important;min-height:48px!important}}
+/* Landscape tablets have room for a separate scrolling channel panel. */
+@media (orientation:landscape) and (min-width:740px) and (max-width:1100px) and (min-height:501px){
+ .topbar{height:58px!important;min-height:58px!important;padding:0 10px!important;gap:5px!important}
+ .v-nav{display:flex!important;gap:2px}
+ .v-nav .ic,.v-bottom,.topbar>.v-btn span{display:none!important}
+ .v-nav .v-btn{font-size:14px;padding:0 8px}
+ .topbar #btnPanelToggle{display:inline-flex!important}
+ #brandHome{margin-right:4px!important}
+ #workspace{display:grid!important;grid-template-areas:"stage grid"!important;grid-template-columns:minmax(0,1fr) clamp(276px,32vw,335px)!important;grid-template-rows:minmax(0,1fr)!important;gap:14px!important;padding:10px 12px!important;min-height:0!important;height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important;overflow:hidden!important}
+ #workspace.panel-collapsed{grid-template-areas:"stage"!important;grid-template-columns:minmax(0,1fr)!important}
+ #workspace #stageWrap,#workspace #gridPanel{height:100%!important;min-height:0!important;max-height:100%!important;width:100%!important;overflow:auto!important;overscroll-behavior:contain}
+ #workspace #stageWrap{grid-area:stage!important}
+ #workspace #gridPanel{grid-area:grid!important}
+ .v-list :is(.group-body,#tileGrid.flat){grid-template-columns:minmax(0,1fr)!important}
+ .quick-card{flex-basis:88px!important;height:80px!important}
+ .quick-name{font-size:12px!important}
+}
 body:has(:fullscreen) .v-bottom{display:none!important}
 }
 </style>
